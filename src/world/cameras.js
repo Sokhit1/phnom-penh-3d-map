@@ -40,7 +40,7 @@ export class Cameras{
   /** Gives the camera back at once, when something else (search, a saved view) moves the map */
   release(){const c=this.v.cam,f=c.free;if(!f)return;this.ticket=(this.ticket||0)+1;if(document.pointerLockElement)document.exitPointerLock();this.keys.clear();this.mode='map';this.go=null;c.free=null;const e=clamp(-Math.sin(f.p),.3,.95),d=Math.max(f.z,30)/e,s=Math.sqrt(1-e*e);c.fov=FOV3;c.set({x:f.x+Math.sin(f.a)*s*d,y:f.y+Math.cos(f.a)*s*d,z:0,a:f.a,e,w:2*d*Math.tan(FOV3/2)*c.W/c.H});this.v.emit('camera','map')}
   /** One step. Returns true while the picture has to keep moving. */
-  tick(now){const v=this.v,f=v.cam.free,dt=Math.min(.1,(now-(this.t||now))/1000);this.t=now;if(!f)return false;
+  tick(now){const v=this.v,f=v.cam.free,dt=clamp((now-(this.t||now))/1000,0,.1);this.t=now;if(!f)return false;
     if(this.go){const g=this.go;g.t0??=now;const t=Math.min(1,(now-g.t0)/g.T),s=ease(t);for(const k of ['x','y','z','a','p','fov'])f[k]=g.from[k]+(g.to[k]-g.from[k])*s;if(t>=1){this.go=null;g.end?.()}v.emit('move');return true}
     const K=this.keys,on=(...k)=>k.some(c=>K.has(c))?1:0,turn=on('ArrowRight')-on('ArrowLeft'),drone=this.mode==='drone';let fw=on('KeyW','ArrowUp')-on('KeyS','ArrowDown')+this.axis.y,sd=on('KeyD')-on('KeyA')+this.axis.x,up=drone?on('KeyE','Space')-on('KeyQ')+this.axis.z:0;
     const l=Math.hypot(fw,sd);if(l>1){fw/=l;sd/=l}const sp=this.speed[this.mode]*(on('ShiftLeft','ShiftRight')?2.5:1),sa=Math.sin(f.a),ca=Math.cos(f.a),want=[(sa*fw+ca*sd)*sp,(ca*fw-sa*sd)*sp,up*sp*.6],k=1-Math.exp(-dt*(drone?4:11));

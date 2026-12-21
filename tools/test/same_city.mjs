@@ -1,0 +1,7 @@
+// Proves that version 6 kept the buildings and tiles of version 5.  node test/same_city.mjs <version 5 folder> <version 6 folder>
+import fs from 'fs';import crypto from 'crypto';import path from 'path';import {pathToFileURL} from 'url';
+const [A,B]=process.argv.slice(2),load=d=>import(pathToFileURL(path.resolve(d,'src/map/decode.js'))),[a,b]=[await load(A),await load(B)];await a.ready;await b.ready;let bad=0;const say=(ok,...t)=>{if(!ok)bad++;console.log(ok?'PASS':'FAIL',...t)},hash=f=>crypto.createHash('sha1').update(fs.readFileSync(f)).digest('hex');
+let n=0,same=0;const changed=[];for(const s of ['o','g','h','d','x'])for(const f of fs.readdirSync(`${A}/data/${s}`)){n++;hash(`${A}/data/${s}/${f}`)===hash(`${B}/data/${s}/${f}`)?same++:changed.push(s+'/'+f)}
+say(changed.every(f=>['g/0_-1.bin','d/1_-1.bin','d/1_-2.bin','d/2_-1.bin','d/2_-2.bin'].includes(f)),`${same} of ${n} map files are identical; changed for the pilot area:`,changed.join(' '));
+let v=0,diff=0;for(const f of fs.readdirSync(A+'/data/h')){const u=new Uint8Array(fs.readFileSync(`${A}/data/h/${f}`)),p=a.houses(await a.unpack(u)),q=b.houses(await b.unpack(new Uint8Array(u))),P=new Int16Array(p.vert),Q=new Int16Array(q.vert);if(P.length!==Q.length||p.index.length!==q.index.length){diff++;continue}for(let i=0;i<P.length;i+=4){v++;if(P[i]!==Q[i]||P[i+1]!==Q[i+1]||P[i+2]!==Q[i+2]||P[i+3]!==(Q[i+3]&15))diff++}}
+say(diff===0,'building corners identical in place and height:',v,'different:',diff);process.exit(bad?1:0);

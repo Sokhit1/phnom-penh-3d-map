@@ -2,7 +2,7 @@
 import {chromium} from 'playwright';import {serve} from './serve.mjs';
 let pass=0,fail=0;const ok=(n,v,x='')=>{v?pass++:fail++;console.log((v?'PASS ':'FAIL ')+n+(x!==''?'  ('+x+')':''))};
 const GPU=['--use-angle=d3d11','--ignore-gpu-blocklist'],open=async(port,args=GPU,q='',vp={width:1280,height:800})=>{const b=await chromium.launch({channel:'chrome',headless:true,args}),p=await b.newPage({viewport:vp});p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));await p.goto(`http://127.0.0.1:${port}/${q}`);await p.waitForFunction(()=>document.body.classList.contains('ready'),null,{timeout:30000}).catch(()=>{});return {b,p}};
-const calm=p=>p.waitForFunction(()=>!map.anim&&!map.tiles.busy&&!map.tiles.pending,null,{timeout:25000}).then(()=>true,()=>false);
+const calm=p=>p.waitForFunction(()=>!map.anim&&!map.tiles.busy&&!map.tiles.pending&&(!map.world||map.world.settled),null,{timeout:25000}).then(()=>true,()=>false);
 const go=(p,c)=>p.evaluate(c=>map.fly(c,{instant:true}),c);
 const tests={
  async retry(){const seen=new Set(),s=await serve(8301,p=>{if(p.endsWith('.bin')&&!seen.has(p)){seen.add(p);return 503}}),{b,p}=await open(8301);ok('every map file fails once and the map still opens',await calm(p)&&await p.evaluate(()=>map.tiles.failed.size===0&&!!map.ground&&!!map.far),seen.size+' files retried');await b.close();s.close()},
