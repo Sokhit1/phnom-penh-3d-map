@@ -1,7 +1,7 @@
 // Step 5. Small overview copies of the road and ground sectors, for views from far away.
 // Usage: node build/5_overview.mjs <data folder>
 // Takes the far detail level (within 2 m) that step 2 stored in g/ and keeps only the vertices it uses.
-import fs from 'fs';import path from 'path';import crypto from 'crypto';import zlib from 'zlib';import {MeshoptEncoder as ME} from 'meshoptimizer/encoder';import * as D from '../../src/map/decode.js';
+import fs from 'fs';import path from 'path';import {version} from './container.mjs';import zlib from 'zlib';import {MeshoptEncoder as ME} from 'meshoptimizer/encoder';import * as D from '../../src/map/decode.js';
 await ME.ready;await D.ready;const OUT=process.argv[2];fs.rmSync(OUT+'/o',{recursive:true,force:true});fs.mkdirSync(OUT+'/o');
 const ix=JSON.parse(fs.readFileSync(OUT+'/index.json')),o={};let full=0,tris=0;
 for(const k of Object.keys(ix.tiles.g)){
@@ -14,5 +14,5 @@ for(const k of Object.keys(ix.tiles.g)){
   const z=zlib.gzipSync(Buffer.concat([h,j,Buffer.alloc(pad,32),...blobs]),{level:9});fs.writeFileSync(`${OUT}/o/${k}.bin`,z);o[k]=z.length}
 const {g,...rest}=ix.tiles;delete rest.o;ix.tiles={o,g,...rest};
 // version of the map data: part of every tile address, so browsers can keep tiles for a year and still get updates at once
-const sha=crypto.createHash('sha256');for(const d of ['','g','h','d','x','o'])for(const f of fs.readdirSync(path.join(OUT,d)).sort())if(f.endsWith('.bin'))sha.update(f).update(fs.readFileSync(path.join(OUT,d,f)));ix.v=sha.digest('hex').slice(0,10);fs.writeFileSync(OUT+'/index.json',JSON.stringify(ix));
+ix.v=version(OUT);fs.writeFileSync(OUT+'/index.json',JSON.stringify(ix));
 const s=Object.values(o);console.log('overview',s.length,'files',(s.reduce((a,b)=>a+b,0)/1e6).toFixed(2),'MB, largest',Math.max(...s)/1e3|0,'KB, triangles',tris,'of',full);
