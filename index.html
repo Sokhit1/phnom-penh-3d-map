@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phnom Penh 3D map</title>
+<style>
+html,body{margin:0;height:100%;background:#dfdacc;font:15px "Avenir Next",system-ui,sans-serif;color:#153348}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:none}
+#load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#102f40;color:#fff;padding:18px 26px;border-radius:12px;min-width:260px;text-align:center}
+#bar{height:6px;background:#ffffff33;border-radius:3px;margin-top:10px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:#ffce19}
+</style>
+<div id="load"><div id="msg">Loading 3D map…</div><div id="bar"><i></i></div></div>
+<iframe id="map" title="Phnom Penh 3D map" allow="fullscreen"></iframe>
+<script>
+// The map is one large self-contained page, stored in parts so each file stays under GitHub's 100 MB limit.
+const parts = ['map-part0.txt', 'map-part1.txt', 'map-part2.txt', 'map-part3.txt', 'map-part4.txt', 'map-part5.txt'];
+const total = 130887068;
+const msg = document.getElementById('msg'), bar = document.querySelector('#bar i');
+let loaded = 0;
+function show() {
+  const pct = Math.min(100, Math.round(loaded / total * 100));
+  bar.style.width = pct + '%';
+  msg.textContent = 'Loading 3D map… ' + pct + '%';
+}
+async function get(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('Could not load ' + url + ' (' + res.status + ')');
+  const reader = res.body.getReader(), chunks = [];
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value); loaded += value.length; show();
+  }
+  return new Blob(chunks);
+}
+Promise.all(parts.map(get)).then(blobs => {
+  msg.textContent = 'Starting map…';
+  const frame = document.getElementById('map');
+  frame.src = URL.createObjectURL(new Blob(blobs, { type: 'text/html' }));
+  frame.onload = () => { document.getElementById('load').remove(); frame.style.display = 'block'; frame.focus(); };
+}).catch(err => { msg.textContent = err.message + '. Please reload the page.'; });
+</script>
+</html>
