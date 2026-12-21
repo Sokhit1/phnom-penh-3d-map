@@ -84,7 +84,7 @@ void main(){float dist=length(vPos);vec3 w=vPos+e_eye.xyz,N=normalize(cross(dFdx
   c=lit(a,M,vPos,w,1.,s,m==1||m==5?1.:.45);if(gloss>0.){float f=pow(1.-max(dot(-v,M),0.),5.);c+=sky(reflect(v,M))*f*gloss*.55+e_sun.rgb*glint(M,v,24.)*gloss*.05*s;}
   if(m==5&&NIGHT>.02)c+=a*NIGHT*.05;}
  else{ // landmarks, bridges, signs
-  vec3 a=lin(vCol.rgb);float g0=dot(a,vec3(.3,.59,.11));a=mix(a,vec3(g0)*vec3(1.06,.97,.90),.42*smoothstep(.0,.25,a.r-a.b))*mix(1.,.80,smoothstep(.05,.30,a.r-a.b)*step(uCls==1?0.:1.,.5));s=sunlit(vPos,N);float lum=dot(a,vec3(.3,.6,.1)),gold=smoothstep(.10,.34,a.r-a.b)*smoothstep(.22,.42,a.r),glass=smoothstep(.05,.0,lum)*step(abs(N.z),.3)*step(12.,w.z)*DETAIL*step(uGlow,1.5);
+  vec3 a=lin(vCol.rgb),raw=a;float g0=dot(a,vec3(.3,.59,.11)),gild=smoothstep(.10,.34,a.r-a.b)*smoothstep(.45,.62,a.g/max(a.r,.01));a=mix(a,vec3(g0)*vec3(1.06,.97,.90),.42*smoothstep(.0,.25,a.r-a.b))*mix(1.,.80,smoothstep(.05,.30,a.r-a.b)*step(uCls==1?0.:1.,.5));a=mix(a,raw,gild);s=sunlit(vPos,N);float lum=dot(a,vec3(.3,.6,.1)),gold=smoothstep(.10,.34,a.r-a.b)*smoothstep(.22,.42,a.r),glass=smoothstep(.05,.0,lum)*step(abs(N.z),.3)*step(12.,w.z)*DETAIL*step(uGlow,1.5);
   float n=texture(uNoise,vec2(w.x+w.y,w.z*.7)*.05).g;a*=.88+.24*n*DETAIL;
   c=lit(a,N,vPos,w,.72+.28*smoothstep(0.,5.,w.z),s,.4);float f=pow(1.-max(dot(-v,N),0.),5.);vec3 r=sky(reflect(v,N)*vec3(1.,1.,sign(reflect(v,N).z)));
   c+=r*(glass*(.12+.75*f)+gold*a*.55+f*.05);c+=e_sun.rgb*s*(gold*a*1.3*glint(N,v,18.)+glass*glint(N,v,120.));

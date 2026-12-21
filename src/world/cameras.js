@@ -25,11 +25,13 @@ export class Cameras{
     return Promise.all(todo)}
   /** nearest place on the street, outside of buildings */
   open(x,y){const S=this.solids,ok=(a,b)=>{if(S.inside(a,b))return false;const h=S.floor(a,b,.3,1);if(h!==null&&h>1.2)return false;return !S.push(a,b,h??.12)[2]};if(ok(x,y))return [x,y];for(let r=3;r<160;r+=3)for(let k=0;k<16;k++){const a=x+r*Math.cos(k*Math.PI/8),b=y+r*Math.sin(k*Math.PI/8);if(ok(a,b))return [a,b]}return [x,y]}
+  /** keeps the wanted direction if there is room to see, otherwise turns to the most open one */
+  clear(x,y,a){const S=this.solids,see=d=>{let r=1;for(;r<60;r+=1.5)if(S.inside(x+Math.sin(d)*r,y+Math.cos(d)*r))break;return r};if(see(a)>14)return a;let best=a,m=0;for(let k=0;k<24;k++){const d=a+k*Math.PI/12,v=see(d)+4*Math.cos(d-a);if(v>m){m=v;best=d}}return best}
   /** mode 'drone' or 'street'. at: {x,y,a} in local metres; without it the middle of the map is used */
   async enter(mode,at){const v=this.v,c=v.cam;if(mode==='map')return this.leave();if(!v.is3D)await v.mode(true);if(!c.free)c.settle();v.stop();
     const now=c.free||{x:c.eye[0],y:c.eye[1],z:c.eye[2],a:c.a,p:-Math.asin(c.e),fov:c.fov},from={...now};let to;const X=at?.x??(c.free?now.x:c.x),Y=at?.y??(c.free?now.y:c.y),ticket=this.ticket=(this.ticket||0)+1;
     this.v.emit('busy',true);await Promise.race([this.need(X,Y),new Promise(o=>setTimeout(o,6000))]);this.v.emit('busy',false);if(ticket!==this.ticket)return;
-    if(mode==='street'){const [x,y]=this.open(X,Y),h=this.solids.floor(x,y,3)??.12;to={x,y,z:h+EYE,a:at?.a??now.a,p:.02}}
+    if(mode==='street'){const [x,y]=this.open(X,Y),h=this.solids.floor(x,y,3)??.12;to={x,y,z:h+EYE,a:this.clear(x,y,at?.a??now.a),p:.02}}
     else to=c.free?{...now,z:Math.max(now.z,45),p:-.28}:{x:c.eye[0]*.35+c.x*.65,y:c.eye[1]*.35+c.y*.65,z:clamp(c.eye[2]*.35,45,400),a:now.a,p:-.42};
     to.a=near(to.a,from.a);to.fov=FOV[mode];this.mode=mode;this.vel=[0,0,0];const dist=Math.hypot(to.x-from.x,to.y-from.y,to.z-from.z);
     c.free=from;this.go={from,to,T:matchMedia('(prefers-reduced-motion:reduce)').matches?1:clamp(700+300*Math.log2(1+dist/20),900,2600)};v.emit('camera',mode);v.moved()}

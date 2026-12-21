@@ -21,7 +21,7 @@ export class Labels{
   /** areas covered by the interface */
   taken(){const n=performance.now();if(!this.cover||n-this.at>500){this.at=n;this.cover=(this.avoid||[]).map(s=>document.querySelector(s)).filter(e=>e&&e.offsetWidth).map(e=>{const b=e.getBoundingClientRect();return [b.left,b.top,b.right,b.bottom]})}return [...this.cover]}
   draw(){const c=this.v.cam,was=new Set(this.shown);this.shown=[];if(!this.on)return;const used=this.taken(),list=[];
-    for(const i of this.items){if(c.w>i.max||c.w<i.min||i.rank>=4&&c.w>2600||i.rank===3&&c.w>5200||i.rank===2&&c.w>11000)continue;const [x,y,d]=c.project(i.x,i.y,c.fov<.3?0:i.z);if(d<c.near||c.fov>.3&&d>c.far*.6||x<0||y<0||x>c.W||y>c.H)continue;i.sx=x;i.sy=y;i.o=i.rank*1e5+(was.has(i)?-4e4:0)+d*(c.fov<.3?0:1);list.push(i)}
+    for(const i of this.items){if(c.w>i.max||c.w<i.min||i.rank>=4&&c.w>2600||i.rank===3&&c.w>5200||i.rank===2&&c.w>11000)continue;const [x,y,d]=c.project(i.x,i.y,c.fov<.3?0:i.z);if(d<c.near||c.free&&d>(c.free.z<12?450:2500)||c.fov>.3&&d>c.far*.6||x<0||y<0||x>c.W||y>c.H)continue;i.sx=x;i.sy=y;i.o=i.rank*1e5+(was.has(i)?-4e4:0)+d*(c.fov<.3?0:1);list.push(i)}
     list.sort((a,b)=>a.o-b.o);const max=c.W<600?9:26;
     for(const i of list){if(this.shown.length>=max)break;this.sprite(i);const x=Math.round(i.sx-i.w/2),y=Math.round(i.sy-i.h-8);if(x<4||x+i.w>c.W-4||y<4||y+i.h>c.H-30)continue;if(used.some(u=>x<u[2]+6&&x+i.w+6>u[0]&&y<u[3]+4&&y+i.h+12>u[1]))continue;used.push([x,y,x+i.w,y+i.h+8]);i.px=x;i.py=y;this.shown.push(i)}
     this.v.sprites(this.shown.map(i=>[i.s,i.px-PAD,i.py-PAD]))}
