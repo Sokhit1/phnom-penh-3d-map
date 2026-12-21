@@ -1,5 +1,5 @@
 // Downloads and decodes map tiles away from the page, with retries for each file.
-import * as D from './decode.js';
+import * as D from './decode.js';import {facade} from '../world/facade.js';import {solids} from '../world/collide.js';
 const jobs=new Map(),wait=(ms,signal)=>new Promise((ok,no)=>{const t=setTimeout(ok,ms);signal.addEventListener('abort',()=>{clearTimeout(t);no(signal.reason)},{once:true})});
 async function download(url,signal,id){
   for(let attempt=0;;attempt++){
@@ -19,13 +19,16 @@ async function download(url,signal,id){
     }finally{clearTimeout(timer);signal.removeEventListener('abort',stop)}
   }
 }
-onmessage=async({data:{id,kind,url,abort}})=>{
+onmessage=async({data:{id,kind,url,abort,x}})=>{
   if(abort){jobs.get(abort)?.abort();return}
   const ctl=new AbortController();jobs.set(id,ctl);
   try{
-    const [f]=await Promise.all([download(url,ctl.signal,id),D.ready]);let r,move;
+    if(kind==='solids'){await D.ready;const [h,g,d]=await Promise.all(x.urls.map(u=>u?download(u,ctl.signal,id):null));if(h)h.hide=x.hide;const r=solids({h,g,d},x.cell,x.hc??(h?h.head.cells.findIndex(c=>c.x===x.cell[0]+400&&c.y===x.cell[1]+400):-1));postMessage({id,ok:r},[r.S.buffer,r.F.buffer,r.O.buffer]);jobs.delete(id);return}
+    const [f]=await Promise.all([download(url,ctl.signal,id),D.ready]);let r,move;if(x?.hide)f.hide=x.hide;
     if(kind==='chunks'){r=D.chunks(f);move=[r.vert,r.index.buffer]}
     else if(kind==='houses'){r=D.houses(f);move=[r.vert,r.index.buffer]}
+    else if(kind==='facade'){r=facade(f,x.cell,x.hints);move=[r.pos.buffer,r.uv.buffer,r.index.buffer]}
+    else if(kind==='zone'){r={...f.head,sets:f.head.sets.map(s=>({...s,rows:D.typed(f,s.rows,Int16Array)}))};move=r.sets.map(s=>s.rows.buffer)}
     else if(kind==='base'){r=D.base(f);move=[r.pos.buffer,r.col.buffer]}
     else{r=D.instances(f);move=r.flatMap(s=>[s.v.buffer,s.i.buffer,s.inst.buffer,s.flag.buffer])}
     postMessage({id,ok:r},move);

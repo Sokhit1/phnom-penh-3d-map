@@ -6,7 +6,7 @@ export class Motion extends EventTarget{
   home(){return {...homeView(this.canvas.parentElement.clientWidth,this.canvas.parentElement.clientHeight),fov:FOV3}}
   draw(){if(!this.pending){this.pending=true;requestAnimationFrame(t=>this.frame(t))}}
   /** Smooth flight to a camera. Zooms out in the middle when the target is far away. */
-  fly(to,{ms,instant}={}){this.stop();const c=this.cam,A=c.get(),B={...A,...to};if(to.fov===undefined)B.fov=this.is3D?FOV3:FOV2;if(!this.is3D){B.e=1;B.fov=FOV2}else if(B.e>.995&&to.e===undefined)B.e=.69;
+  fly(to,{ms,instant}={}){this.cams?.release();this.stop();const c=this.cam,A=c.get(),B={...A,...to};if(to.fov===undefined)B.fov=this.is3D?FOV3:FOV2;if(!this.is3D){B.e=1;B.fov=FOV2}else if(B.e>.995&&to.e===undefined)B.e=.69;
     B.a=near(B.a,A.a);const dist=Math.hypot(B.x-A.x,B.y-A.y),peak=Math.max(A.w,B.w,Math.min(9000,dist*1.15)),hump=Math.log(peak/Math.max(A.w,B.w));
     if(instant||document.hidden||matchMedia('(prefers-reduced-motion:reduce)').matches){c.set(B);this.moved();return Promise.resolve()}
     const T=ms||Math.min(2600,700+320*Math.log2(1+dist/Math.max(60,B.w))+180*Math.abs(Math.log2(B.w/A.w)));

@@ -11,6 +11,7 @@ export class Camera{
   set(p){for(const k of ['x','y','z','w','a','e','fov'])if(p[k]!==undefined)this[k]=p[k];return this.update()}
   get(){const {x,y,z,w,a,e,fov}=this;return {x,y,z,w,a,e,fov}}
   update(){
+    if(this.free)return this.loose();
     this.w=Math.min(MAXW,Math.max(MINW,this.w));this.e=Math.min(1,Math.max(.09,this.e));
     this.x=Math.min(LIMIT[2],Math.max(LIMIT[0],this.x));this.y=Math.min(LIMIT[3],Math.max(LIMIT[1],this.y));
     const {a,e}=this,c=Math.sqrt(Math.max(0,1-e*e)),t=Math.tan(this.fov/2),as=this.W/this.H,d=this.w/2/(t*as);
@@ -20,6 +21,11 @@ export class Camera{
     const m=this.m;for(let k=0;k<3;k++){m[4*k]=r[k]/(t*as);m[4*k+1]=u[k]/t;m[4*k+2]=f[k]*(F+N)/(F-N);m[4*k+3]=f[k]}
     m[12]=m[13]=0;m[14]=-2*F*N/(F-N);m[15]=0;this.mpp=2*t/this.H;// metres per css pixel at distance 1
     return this}
+  /** Drone and street cameras: free = {x,y,z, a heading, p pitch (up is positive), fov} */
+  loose(){const q=this.free,s=Math.sin(q.p),c=Math.cos(q.p),a=this.a=q.a,t=Math.tan(q.fov/2),as=this.W/this.H,m=this.m;this.fov=q.fov;this.e=-s;this.t=t;this.as=as;this.eye=[q.x,q.y,q.z];
+    const f=this.f=[si(a)*c,co(a)*c,s],r=this.r=[co(a),-si(a),0],u=this.u=[-si(a)*s,-co(a)*s,c],N=this.near=Math.min(1.5,Math.max(.12,q.z*.05)),F=this.far=Math.max(6000,q.z*14);
+    this.x=q.x+si(a)*20;this.y=q.y+co(a)*20;this.z=0;this.d=Math.max(60,q.z*2);this.w=Math.max(140,q.z*4);
+    for(let k=0;k<3;k++){m[4*k]=r[k]/(t*as);m[4*k+1]=u[k]/t;m[4*k+2]=f[k]*(F+N)/(F-N);m[4*k+3]=f[k]}m[12]=m[13]=0;m[14]=-2*F*N/(F-N);m[15]=0;this.mpp=2*t/this.H;return this}
   /** screen position of a point; third value is the distance along the view */
   project(X,Y,Z=0){const p=[X-this.eye[0],Y-this.eye[1],Z-this.eye[2]],m=this.m,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2];
     return [(1+(m[0]*p[0]+m[4]*p[1]+m[8]*p[2])/w)*this.W/2,(1-(m[1]*p[0]+m[5]*p[1]+m[9]*p[2])/w)*this.H/2,w]}
@@ -27,7 +33,7 @@ export class Camera{
   /** ground point under a screen position, or null above the horizon */
   ground(px,py,z=this.z){const q=this.ray(px,py);if(q[2]>-1e-3)return null;const s=(z-this.eye[2])/q[2];return s>0&&s<this.d*12?[this.eye[0]+q[0]*s,this.eye[1]+q[1]*s]:null}
   /** Moves the target down the line of sight to street level, without changing the picture. */
-  settle(){if(Math.abs(this.z)<.5)return;const s=this.eye[2]/this.e;if(s>0&&s<this.d*2.2&&s>this.d*.3){this.x=this.eye[0]+this.f[0]*s;this.y=this.eye[1]+this.f[1]*s;this.w*=s/this.d;this.z=0;this.update()}}
+  settle(){if(this.free||Math.abs(this.z)<.5)return;const s=this.eye[2]/this.e;if(s>0&&s<this.d*2.2&&s>this.d*.3){this.x=this.eye[0]+this.f[0]*s;this.y=this.eye[1]+this.f[1]*s;this.w*=s/this.d;this.z=0;this.update()}}
   /** -1 outside the view, otherwise the distance to the nearest point of the box */
   box(b){const E=this.eye,m=this.m;let l=0,r=0,t=0,o=0,n=0,q=0;
     for(let i=0;i<8;i++){const x=b[i&1?3:0]-E[0],y=b[i&2?4:1]-E[1],z=b[i&4?5:2]-E[2],w=m[3]*x+m[7]*y+m[11]*z,X=m[0]*x+m[4]*y+m[8]*z,Y=m[1]*x+m[5]*y+m[9]*z;

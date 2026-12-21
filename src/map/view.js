@@ -1,18 +1,21 @@
 // The 3D map: camera, streaming, drawing. The interface only talks to this class (and to the 2D fallback, which has the same methods).
 import {Camera,FOV2,FOV3,LIMIT} from './camera.js';import {Motion} from './motion.js';
 import {Renderer} from './renderer.js';import {Tiles,NEAR_ROADS} from './tiles.js';import {LEVELS,deviceTier} from './quality.js';import {bindInput} from './input.js';
+import {World} from '../world/world.js';import {Cameras} from '../world/cameras.js';import {Modules} from '../world/api.js';
 const DAY={haze:[.86,.895,.91],sky:[.50,.70,.84],night:0},NIGHT={haze:[.055,.085,.13],sky:[.015,.03,.065],night:1};
 export class MapView extends Motion{
   constructor(canvas,base,quality='auto'){super();this.canvas=canvas;this.base=base;this.cam=new Camera();this.is3D=true;
-    this.opt={buildings:true,shadows:true,paint:true,yellow:true,medians:true,mappedOnly:false,vrOn:true,vrMarks:true,vrInfra:true,vrEst:true,night:false};
+    this.opt={buildings:true,shadows:true,paint:true,yellow:true,medians:true,mappedOnly:false,vrOn:true,vrMarks:true,vrInfra:true,vrEst:true,night:false,
+      real:true,details:true,materials:true,plants:true,plantsEst:true,lamps:true,water:true,reflect:true,fog:true,bloom:true};
     this.choice=quality;this.tier=quality==='auto'?deviceTier():quality;this.q=LEVELS[this.tier];this.scale=1;this.env={...DAY};this.sets=[];this.fps=0;
-    this.r=new Renderer(canvas,{antialias:this.q.aa});this.resize();
+    this.r=new Renderer(canvas,{antialias:this.q.aa});this.resize();this.reach=1;
+    this.cams=new Cameras(this);this.modules=new Modules(this);try{this.world=new World(this)}catch(e){console.warn('The realistic view is not available:',e.message);this.opt.real=false}
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.off=true;this.emit('lost')});
-    canvas.addEventListener('webglcontextrestored',async()=>{this.r.bytes=0;this.r.setup();this.tiles.lost();await this.common();this.off=false;this.emit('restored');this.draw()});
+    canvas.addEventListener('webglcontextrestored',async()=>{this.r.bytes=0;this.r.setup();this.world?.setup();this.tiles.lost();await this.common();this.off=false;this.emit('restored');this.draw()});
     new ResizeObserver(()=>{this.resize();this.draw()}).observe(canvas.parentElement);
     document.addEventListener('visibilitychange',()=>!document.hidden&&this.draw());bindInput(this)}
   async start(view){this.cam.set(view||this.home());
-    const res=await fetch(this.base+'index.json');if(!res.ok)throw Error('HTTP '+res.status);this.index=await res.json();this.r.palette(this.index.palette);
+    const res=await fetch(this.base+'index.json');if(!res.ok)throw Error('HTTP '+res.status);this.index=await res.json();this.r.palette(this.index.palette,this.index.mat);
     this.tiles=new Tiles(this.base,this.index,this.r,k=>{this.emit('load',k);if(k!=='bytes')this.draw()});
     const first=this.common();this.draw();await first;this.draw()}
   /** Files used everywhere: far ground, distant landmarks, signs and medians */
@@ -30,25 +33,32 @@ export class MapView extends Motion{
     switch(tag){case '':return true;case 'before':return !o.paint;case 'after':return o.paint;case 'yellow':return o.yellow;
       case 'vr:markings':return o.vrOn&&o.vrMarks;case 'vr:infrastructure':return o.vrOn&&o.vrInfra;case 'vr:estimated':return o.vrOn&&o.vrEst;default:return !tag.startsWith('vr:')||o.vrOn}}
   set(k,v){this.opt[k]=v;if(k==='night')Object.assign(this.env,v?NIGHT:DAY);this.emit('option',k);this.draw()}
-  quality(choice){this.choice=choice;this.tier=choice==='auto'?deviceTier():choice;this.q=LEVELS[this.tier];this.scale=1;this.resize();this.draw()}
+  /** 0.5 to 2: how far detail is drawn, on top of the quality level */
+  distance(f){this.reach=f;this.q=this.level();this.draw()}
+  level(){const q={...LEVELS[this.tier]},f=this.reach||1;for(const k of ['marks','near','full','walls','facade','plants'])q[k]*=f;return q}
+  quality(choice){this.choice=choice;this.tier=choice==='auto'?deviceTier():choice;this.q=this.level();this.scale=1;this.resize();this.draw()}
   resize(){const p=this.canvas.parentElement;this.cam.W=Math.max(1,p.clientWidth);this.cam.H=Math.max(1,p.clientHeight);this.dpr=Math.min(devicePixelRatio||1,this.q.dpr);this.cam.update()}
   mode(is3D){if(is3D===this.is3D)return;this.is3D=is3D;const c=this.cam;c.settle();this.emit('mode');return this.fly(is3D?{e:this.keep??.69,fov:FOV3}:(this.keep=c.e>.98?.69:c.e,{e:1,fov:FOV2}),{ms:900})}
   turn(da,de=0,smooth){const c=this.cam;if(smooth)return this.fly({a:c.a+da,e:this.is3D?Math.min(1,Math.max(.17,c.e+de)):1},{ms:350});c.set({a:c.a+da,e:this.is3D?Math.min(1,Math.max(.17,c.e+de)):1});this.moved()}
   frame(now){this.pending=false;if(this.off||document.hidden)return;
-    const live=this.step(now);
+    const live=this.step(now)|this.cams.tick(now)|this.modules.step(Math.min(.1,(now-(this.at||now))/1000));this.at=now;clearTimeout(this.beat);
     const c=this.cam.update(),moving=live||performance.now()-(this.last||0)<180;
     if(moving&&this.was){const dt=now-this.was;if(dt<250){this.avg=(this.avg||16)*.9+dt*.1;this.fps=1000/this.avg;if(this.choice==='auto'||this.tier!=='high'){if(this.avg>19.5&&now-(this.adj||0)>300){this.scale=Math.max(.55,this.scale*.86);this.adj=now;this.avg=17}else if(this.avg<17.2&&this.scale<1&&now-(this.adj||0)>6000){this.scale=Math.min(1,this.scale*1.1);this.adj=now}}}}
     this.was=moving?now:0;
-    if(this.tiles){this.tiles.upload(moving?4:14);this.tiles.want(c,this.q,this.opt)}
-    const s=this.dpr*(moving?this.scale:1);this.render(Math.round(c.W*s),Math.round(c.H*s));
+    if(this.tiles){this.tiles.upload(moving?4:14);this.tiles.want(c,this.q,this.opt);if(this.real)this.world.want(c)}
+    const alive=this.real&&this.world.alive,s=this.dpr*(moving||alive?this.scale:1);this.render(Math.round(c.W*s),Math.round(c.H*s));
     this.emit('frame');if(this.anim||moving||this.tiles?.ready.length)this.draw();
     else if(this.tiles&&!this.tiles.busy&&!this.idle){this.idle=true;this.emit('idle')}
-    if(this.tiles?.busy)this.idle=false}
+    if(this.tiles?.busy)this.idle=false;
+    if(alive&&!this.pending)this.beat=setTimeout(()=>this.draw(),40)}
+  get real(){return !!(this.opt.real&&this.world&&this.tiles)}
   /* place names, drawn on top of the finished picture */
   makeSprite(k,w,h){return this.r.sprite(k,w,h)}
   freeSprite(s){this.r.gl.deleteTexture(s.t)}
   sprites(list){if(!this.off)this.r.sprites(list)}
-  render(width,height){const r=this.r,c=this.cam,q=this.q,o=this.opt,flat=c.fov<.3;r.begin(c,this.env,width,height);if(!this.tiles)return;
+  render(width,height){const r=this.r,c=this.cam,q=this.q,o=this.opt,flat=c.fov<.3;
+    if(this.real)try{return this.world.render(width,height)}catch(e){console.error(e);this.opt.real=false;this.emit('option','real')}
+    r.begin(c,this.env,width,height);if(!this.tiles)return;
     const solid=[],ground=[],road=[],mark=[],houses=[],mpp=c.mpp;
     for(const t of this.tiles.tiles.values()){if(t.state!==3||t.d<0)continue;
       if(t.set==='h'){if(!o.buildings)continue;for(const h of t.list){const d=c.box([h.x-440,h.y-440,0,h.x+440,h.y+440,h.top]);if(d<0)continue;const m=d*mpp;houses.push([d,t.mesh,h,m<q.walls&&!flat?[h.at[0],h.at[4]]:m<q.small?[h.at[0],flat?h.at[2]:h.at[3]]:[h.at[1],flat?h.at[2]:h.at[3]],m])}}

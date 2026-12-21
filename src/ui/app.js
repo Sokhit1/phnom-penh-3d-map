@@ -15,7 +15,7 @@ export class App{
       uni:data.universities.map((p,i)=>({...p,type:'poi',kindLabel:'University',X:p.x,Y:p.y,i})),building:data.buildings.map((p,i)=>({...p,type:'poi',kindLabel:p.k,X:p.x,Y:p.y,i})),
       median:data.medians.map((m,i)=>({type:'median',i,en:m[0],v:m.slice(1,7),len:m[7],mapped:m[8]})),yellow:[]};
     for(const l of [this.lists.uni,this.lists.building])for(const p of l){delete p.x;delete p.y}
-    const L=this.lists,main={id:'itc-main',en:'Institute of Technology of Cambodia',km:'វិទ្យាស្ថានបច្ចេកវិទ្យាកម្ពុជា',type:'itc',v:L.itc[2].v,kind:'school'};this.itcMain=main;
+    const L=this.lists,main={id:'itc-main',en:'Institute of Technology of Cambodia',km:'វិទ្យាស្ថានបច្ចេកវិទ្យាកម្ពុជា',type:'itc',v:L.itc[2].v,kind:'school'};this.itcMain=main;view.world?.places(data);
     this.search=new Search(base,[...L.landmark,main,...L.itc,...L.bridge,...L.road,...L.site]);
     this.labels=new Labels(view,[...L.landmark.filter(p=>p.kind!=='view'),{...main,p:[6041,1690,18],rank:2,min:500},...L.itc.filter(p=>!/Campus|campus|Garden|Entrance|Building A$/.test(p.en)).map(p=>({...p,p:[p.v[0],p.v[1],p.v[2]],max:620,rank:3})),...L.bridge.map(p=>({...p,kind:'bridge',p:[p.v[0],p.v[1],p.v[2]],rank:4,max:9000}))],p=>this.open(this.find(p)));
     this.labels.avoid=['#top','#right-top','#side','#panel','#card','#controls','#foot'];this.build();this.bind();this.text();if(reason)this.toast(reason,7000)}

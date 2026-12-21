@@ -3,8 +3,8 @@ export function bindInput(v){
   const el=v.canvas,P=new Map();let two=null,down=null,glide=null;
   const at=e=>{const b=el.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
   el.addEventListener('contextmenu',e=>e.preventDefault());
-  el.addEventListener('wheel',e=>{e.preventDefault();v.stop();const p=at(e),k=e.deltaMode===1?18:e.deltaMode===2?200:1;v.zoom(Math.exp(Math.max(-240,Math.min(240,e.deltaY*k))*(e.ctrlKey?.008:.0014)),...p)},{passive:false});
-  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);v.stop();glide=null;v.cam.settle();P.set(e.pointerId,at(e));down=P.size===1?{p:at(e),t:performance.now(),moved:0,alt:e.button===2||e.shiftKey||e.ctrlKey}:null;two=null;el.classList.add('drag');el.focus({preventScroll:true})});
+  el.addEventListener('wheel',e=>{e.preventDefault();if(v.cam.free)return;v.stop();const p=at(e),k=e.deltaMode===1?18:e.deltaMode===2?200:1;v.zoom(Math.exp(Math.max(-240,Math.min(240,e.deltaY*k))*(e.ctrlKey?.008:.0014)),...p)},{passive:false});
+  el.addEventListener('pointerdown',e=>{if(v.cam.free)return;el.setPointerCapture(e.pointerId);v.stop();glide=null;v.cam.settle();P.set(e.pointerId,at(e));down=P.size===1?{p:at(e),t:performance.now(),moved:0,alt:e.button===2||e.shiftKey||e.ctrlKey}:null;two=null;el.classList.add('drag');el.focus({preventScroll:true})});
   el.addEventListener('pointermove',e=>{const old=P.get(e.pointerId);if(!old)return;const p=at(e);
     if(P.size===1){if(down){down.moved+=Math.hypot(p[0]-old[0],p[1]-old[1]);if(down.moved<4&&e.pointerType!=='mouse')return}
       if(down?.alt)v.turn((p[0]-old[0])*.006,(p[1]-old[1])*.004);else{v.pan(...old,...p);const t=performance.now();glide={vx:(p[0]-old[0]),vy:(p[1]-old[1]),dt:Math.max(4,t-(glide?.t||t-16)),t}}
@@ -24,6 +24,6 @@ export function bindInput(v){
     else if(glide&&performance.now()-glide.t<60&&!down?.alt&&!matchMedia('(prefers-reduced-motion:reduce)').matches){let {vx,vy,dt}=glide;vx*=16/dt;vy*=16/dt;if(Math.hypot(vx,vy)>3){const me=glide,run=()=>{if(glide!==me||v.anim)return;vx*=.92;vy*=.92;if(Math.hypot(vx,vy)<.4)return;const c=v.cam;v.pan(c.W/2,c.H*.6,c.W/2+vx,c.H*.6+vy);requestAnimationFrame(run)};requestAnimationFrame(run)}}
     down=null};
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
-  el.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const c=v.cam,s=c.W*.12,m=[c.W/2,c.H/2],k={ArrowLeft:[s,0],ArrowRight:[-s,0],ArrowUp:[0,s],ArrowDown:[0,-s]}[e.key];
+  el.addEventListener('keydown',e=>{if(v.cam.free||e.metaKey||e.ctrlKey||e.altKey)return;const c=v.cam,s=c.W*.12,m=[c.W/2,c.H/2],k={ArrowLeft:[s,0],ArrowRight:[-s,0],ArrowUp:[0,s],ArrowDown:[0,-s]}[e.key];
     if(k){if(e.shiftKey)v.turn(k[0]/s*.12,k[1]/s*.05);else{c.settle();v.pan(...m,m[0]+k[0],m[1]+k[1])}}else if(e.key==='+'||e.key==='=')v.zoom(.68,undefined,undefined,true);else if(e.key==='-')v.zoom(1.48,undefined,undefined,true);else if(e.key.toLowerCase()==='n')v.fly({a:0},{ms:450});else return;e.preventDefault()});
 }

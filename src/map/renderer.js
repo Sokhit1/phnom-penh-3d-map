@@ -10,7 +10,7 @@ export class Renderer{
     for(const [k,p] of Object.entries(this.prog)){if(!gl.getProgramParameter(p,gl.LINK_STATUS)&&!gl.isContextLost())throw Error('Shader '+k+': '+gl.getProgramInfoLog(p)+gl.getAttachedShaders(p).map(s=>gl.getShaderInfoLog(s)));
       const u={};for(let i=0;i<(gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS)||0);i++){const n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n)}this.prog[k]={p,u}}
     this.empty=gl.createVertexArray();if(this.pal)this.palette(this.pal)}
-  palette(hex){this.pal=hex;const gl=this.gl,d=new Uint8Array(hex.length*4);hex.forEach((c,i)=>{d.set([0,2,4].map(k=>parseInt(c.substr(k,2),16)),4*i);d[4*i+3]=255});
+  palette(hex,mat=this.mat||[]){this.pal=hex;this.mat=mat;const gl=this.gl,d=new Uint8Array(hex.length*4);hex.forEach((c,i)=>{d.set([0,2,4].map(k=>parseInt(c.substr(k,2),16)),4*i);d[4*i+3]=mat[i]||0});
     const t=this.palTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,hex.length,1,0,gl.RGBA,gl.UNSIGNED_BYTE,d);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)}
   buf(target,data){const gl=this.gl,b=gl.createBuffer();gl.bindBuffer(target,b);gl.bufferData(target,data,gl.STATIC_DRAW);b.size=data.byteLength;this.bytes+=b.size;return b}
   /** kind 'tile' or 'house': one shared vertex and index buffer for the whole file */

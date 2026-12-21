@@ -7,7 +7,7 @@ ${kind==='house'?`layout(location=0) in ivec4 aPos;flat out int vKind;out vec3 v
   kind==='float'?`layout(location=0) in vec3 aPos;layout(location=1) in uint aCol;`:`layout(location=0) in uvec4 aPos;`}
 flat out vec3 vColor;out vec3 vPos;
 void main(){vec3 p;
-${kind==='house'?`vec3 l=vec3(vec2(aPos.xy)/32.,float(aPos.z)*.01);p=uOff+l;vKind=aPos.w;vLocal=l;vColor=vec3(1.);`:
+${kind==='house'?`vec3 l=vec3(vec2(aPos.xy)/32.,float(aPos.z)*.01);p=uOff+l;vKind=aPos.w&15;vLocal=l;vColor=vec3(1.);`:
   kind==='inst'?`p=vec3(mix(iA.xy+iA.zw*aPos.y,iB.xy+iB.zw*aPos.y,aPos.x),aPos.z+iZ)+uOff;vColor=texelFetch(uPal,ivec2(int(aPos.w),0),0).rgb;`:
   kind==='float'?`p=(aPos-uEye);vColor=texelFetch(uPal,ivec2(int(aCol),0),0).rgb;`:
   `p=uOff+vec3(vec2(aPos.xy)*uScale.x,float(aPos.z)*uScale.y);vColor=texelFetch(uPal,ivec2(int(aPos.w),0),0).rgb;`}

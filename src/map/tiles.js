@@ -9,8 +9,10 @@ export class Tiles{
     for(const [set,list] of Object.entries(index.tiles))for(const [k,size] of Object.entries(list)){const [i,j]=k.split('_').map(Number),big=set==='g'||set==='h'||set==='o',s=big?3200:800,x=big?i*3200-700:i*800-700,y=big?j*3200-370:j*800-370;
       this.tiles.set(set+'/'+k,{id:set+'/'+k,set,kind:set==='h'?'houses':'chunks',size,b:[x-60,y-60,-1,x+s+60,y+s+60,set==='g'||set==='o'?5:60],state:0,used:0})}
     addEventListener('online',()=>this.retry())}
-  async file(name,kind,signal){return new Promise((ok,no)=>this.send({id:name,url:name,kind,ok,no}))}
-  send(t){const w=this.workers.reduce((a,b)=>b.load<a.load?b:a),id=this.nid++;w.load++;t.job=id;this.jobs.set(id,{t,w});w.postMessage({id,kind:t.kind,url:new URL(this.base+t.id+(t.id.endsWith('.bin')?'':'.bin')+'?v='+this.ix.v,document.baseURI).href})}
+  async file(name,kind,x){return new Promise((ok,no)=>this.send({id:name,url:name,kind,ok,no,x}))}
+  /** full address of a data file, with the data version */
+  url(id){return new URL(this.base+id+(id.endsWith('.bin')?'':'.bin')+'?v='+this.ix.v,document.baseURI).href}
+  send(t){const w=this.workers.reduce((a,b)=>b.load<a.load?b:a),id=this.nid++;w.load++;t.job=id;this.jobs.set(id,{t,w});w.postMessage({id,kind:t.kind,url:this.url(t.id),x:t.x||(t.kind==='houses'&&this.ix.hide?{hide:this.ix.hide}:undefined)})}
   reply(m){const j=this.jobs.get(m.id);if(!j)return;
     if(m.bytes){this.received+=m.bytes;this.onchange('bytes');return}
     if(m.retry){this.onchange('retry');return}
