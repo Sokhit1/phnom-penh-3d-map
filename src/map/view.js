@@ -35,15 +35,15 @@ export class MapView extends Motion{
   set(k,v){this.opt[k]=v;if(k==='night')Object.assign(this.env,v?NIGHT:DAY);this.emit('option',k);this.draw()}
   /** 0.5 to 2: how far detail is drawn, on top of the quality level */
   distance(f){this.reach=f;this.q=this.level();this.draw()}
-  level(){const q={...LEVELS[this.tier]},f=this.reach||1;for(const k of ['marks','near','full','walls','facade','plants'])q[k]*=f;return q}
-  quality(choice){this.choice=choice;this.tier=choice==='auto'?deviceTier():choice;this.q=this.level();this.scale=1;this.resize();this.draw()}
+  level(){const q={...LEVELS[this.tier]},f=this.reach||1;for(const k of ['marks','near','full','walls','facade','plants'])q[k]*=f;q.facade*=this.ease??1;q.plants*=this.ease??1;return q}
+  quality(choice){this.choice=choice;this.ease=1;this.tier=choice==='auto'?deviceTier():choice;this.q=this.level();this.scale=1;this.resize();this.draw()}
   resize(){const p=this.canvas.parentElement;this.cam.W=Math.max(1,p.clientWidth);this.cam.H=Math.max(1,p.clientHeight);this.dpr=Math.min(devicePixelRatio||1,this.q.dpr);this.cam.update()}
   mode(is3D){if(is3D===this.is3D)return;this.is3D=is3D;const c=this.cam;c.settle();this.emit('mode');return this.fly(is3D?{e:this.keep??.69,fov:FOV3}:(this.keep=c.e>.98?.69:c.e,{e:1,fov:FOV2}),{ms:900})}
   turn(da,de=0,smooth){const c=this.cam;if(smooth)return this.fly({a:c.a+da,e:this.is3D?Math.min(1,Math.max(.17,c.e+de)):1},{ms:350});c.set({a:c.a+da,e:this.is3D?Math.min(1,Math.max(.17,c.e+de)):1});this.moved()}
   frame(now){this.pending=false;if(this.off||document.hidden)return;
     const live=this.step(now)|this.cams.tick(now)|this.modules.step(Math.min(.1,(now-(this.at||now))/1000));this.at=now;clearTimeout(this.beat);
     const c=this.cam.update(),moving=live||performance.now()-(this.last||0)<180;
-    if(moving&&this.was){const dt=now-this.was;if(dt<250){this.avg=(this.avg||16)*.9+dt*.1;this.fps=1000/this.avg;if(this.choice==='auto'||this.tier!=='high'){if(this.avg>19.5&&now-(this.adj||0)>300){this.scale=Math.max(.55,this.scale*.86);this.adj=now;this.avg=17}else if(this.avg<17.2&&this.scale<1&&now-(this.adj||0)>6000){this.scale=Math.min(1,this.scale*1.1);this.adj=now}}}}
+    if(moving&&this.was){const dt=now-this.was;if(dt<250){this.avg=(this.avg||16)*.9+dt*.1;this.fps=1000/this.avg;if(this.choice==='auto'||this.tier!=='high'){if(this.avg>19.5&&now-(this.adj||0)>300){this.scale=Math.max(.55,this.scale*.86);if(this.choice==='auto'&&this.scale<=.56&&(this.ease??1)>.42){this.ease=(this.ease??1)*.88;this.q=this.level()}this.adj=now;this.avg=17}else if(this.avg<17.2&&this.scale<1&&now-(this.adj||0)>6000){this.scale=Math.min(1,this.scale*1.1);this.adj=now}}}}
     this.was=moving?now:0;
     if(this.tiles){this.tiles.upload(moving?4:14);this.tiles.want(c,this.q,this.opt);if(this.real)this.world.want(c)}
     const alive=this.real&&this.world.alive,s=this.dpr*(moving||alive?this.scale:1);this.render(Math.round(c.W*s),Math.round(c.H*s));

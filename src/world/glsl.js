@@ -64,7 +64,8 @@ vec3 ground(int m,vec3 col,vec3 p,vec3 w,float dist,inout vec3 N,inout float glo
 /** rivers and ponds: moving ripples, sky and sun reflection, muddy shallows near the bank */
 vec3 water(vec3 p,vec3 w,float dist){vec2 u0=(w.xy-vec2(-26400.,-18900.))/vec2(42500.,37800.);float sh=texture(uShore,u0).r;bool river=sh>.42;vec3 v=p/dist;float t=TIME*e_opt.y;
  vec2 s=vec2(0.);float n=1.-smoothstep(80.,900.,dist),far=1.-smoothstep(600.,6000.,dist);
- s+=(nz(w.xy*.021+vec2(.010,.013)*t).ba-.5)*.9*far;s+=(nz(w.xy*.077-vec2(.021,-.012)*t).ab-.5)*.75*n;s+=(nz(w.xy*.0043+vec2(-.0016,.002)*t).ba-.5)*.6*(1.-.75*smoothstep(900.,5000.,dist));
+ mat2 R1=mat2(.80,.60,-.60,.80),R2=mat2(.28,-.96,.96,.28);
+ s+=(nz(R1*w.xy*.021+vec2(.010,.013)*t).ba-.5)*.9*far;s+=(nz(R2*w.xy*.077-vec2(.021,-.012)*t).ab-.5)*.75*n;s+=(nz(R2*w.xy*.0031+vec2(-.0016,.002)*t).ba-.5)*.6*(1.-.75*smoothstep(900.,5000.,dist));
  vec3 N=normalize(vec3(s*(river?.13:.07),1.));float bank=1.;if(river)bank=clamp((sh-.5)*2.,0.,1.);
  vec3 deep=river?mix(vec3(.150,.120,.066),vec3(.070,.078,.055),smoothstep(0.,.75,bank)):vec3(.030,.105,.115);
  vec3 r=reflect(v,N);r.z=abs(r.z);float f=.025+.975*pow(1.-max(dot(-v,N),0.),5.);f=min(f,.78);
@@ -80,7 +81,7 @@ void main(){float dist=length(vPos);vec3 w=vPos+e_eye.xyz,N=normalize(cross(dFdx
  int m=int(vCol.a*255.+.5);bool up=N.z>.92;vec3 v=vPos/dist,c;float gloss=0.,s;
  if(uCls==0&&m==4){c=water(vPos,w,dist);rgba=vec4(film(haze(c,vPos)),1.);return;}
  if(uCls==0||uCls==1&&m==1&&up){if(!up&&m!=7&&N.z>.5){N=vec3(0.,0.,1.);}s=sunlit(vPos,N);vec3 M=N;vec3 a=m>0&&(up||m==7||m==2)?ground(m,vCol.rgb,vPos,w,dist,M,gloss):lin(vCol.rgb)*.9;
-  c=lit(a,M,vPos,w,1.,s,m==1||m==5?1.:.45);if(gloss>0.){float f=pow(1.-max(dot(-v,M),0.),5.);c+=sky(reflect(v,M))*f*gloss*.55+e_sun.rgb*glint(M,v,24.)*gloss*.12*s;}
+  c=lit(a,M,vPos,w,1.,s,m==1||m==5?1.:.45);if(gloss>0.){float f=pow(1.-max(dot(-v,M),0.),5.);c+=sky(reflect(v,M))*f*gloss*.55+e_sun.rgb*glint(M,v,24.)*gloss*.05*s;}
   if(m==5&&NIGHT>.02)c+=a*NIGHT*.05;}
  else{ // landmarks, bridges, signs
   vec3 a=lin(vCol.rgb);float g0=dot(a,vec3(.3,.59,.11));a=mix(a,vec3(g0)*vec3(1.06,.97,.90),.42*smoothstep(.0,.25,a.r-a.b))*mix(1.,.80,smoothstep(.05,.30,a.r-a.b)*step(uCls==1?0.:1.,.5));s=sunlit(vPos,N);float lum=dot(a,vec3(.3,.6,.1)),gold=smoothstep(.10,.34,a.r-a.b)*smoothstep(.22,.42,a.r),glass=smoothstep(.05,.0,lum)*step(abs(N.z),.3)*step(12.,w.z)*DETAIL*step(uGlow,1.5);

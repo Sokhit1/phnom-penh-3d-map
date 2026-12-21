@@ -20,7 +20,7 @@ async function start(){
       setTimeout(tick,60)};tick()});
   const thin=$('#thin');view.addEventListener('load',e=>{if(e.detail==='failed'||e.detail==='error')app?.toast(t('failed'),0,[t('retry'),()=>view.tiles.retry()]);if(e.detail==='retry')stage.textContent=t('retrying')});view.addEventListener('frame',()=>{thin.hidden=!(view.tiles?.pending>1&&load.hidden)});view.addEventListener('lost',()=>app?.toast(t('lost'),0));view.addEventListener('restored',()=>{$('#toast').hidden=true});
   let app;const go=view.start(view.home());const data=await places;
-  app=window.app=new App(view,data,BASE,{flat,reason:flat&&!lite?t('nogl'):''});if(!flat&&store.get('night',false))app.night(true);
+  app=window.app=new App(view,data,BASE,{flat,reason:flat&&!lite?t('nogl'):''});if(!flat&&!view.real&&store.get('night',false))app.theme(true);
   await app.route(true);await Promise.race([go.then(()=>done),done]);await Promise.race([go,new Promise(o=>setTimeout(o,1))]);
   progress(1);performance.mark('map-visible');load.classList.add('gone');setTimeout(()=>load.hidden=true,450);document.body.classList.add('ready');go.catch(fail)}
 function fail(e){console.error(e);load.hidden=false;load.classList.remove('gone');stage.textContent=t('nostart');again.hidden=false;again.textContent=t('retry')}

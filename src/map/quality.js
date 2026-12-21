@@ -1,9 +1,11 @@
 // Picks graphics settings for the device. "auto" also adapts the drawing resolution while the map moves.
+/** Built-in Intel graphics are much slower than the processor suggests */
+const basic=(()=>{let r;return ()=>r??=(()=>{try{const g=document.createElement('canvas').getContext('webgl2'),e=g?.getExtension('WEBGL_debug_renderer_info'),n=e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'';g?.getExtension('WEBGL_lose_context')?.loseContext();return /Intel.*(HD|UHD) Graphics|SwiftShader|llvmpipe|Basic Render/i.test(n)}catch{return false}})()})();
 export function deviceTier(){
   const n=navigator,mobile=n.userAgentData?.mobile??(/Android|iPhone|iPad|Mobile/i.test(n.userAgent)||n.maxTouchPoints>1&&/Mac/.test(n.platform)),mem=n.deviceMemory||4,cores=n.hardwareConcurrency||4;
   const save=n.connection?.saveData||/(^|-)2g$/.test(n.connection?.effectiveType||'');
   if(save||mem<=2||cores<=2)return 'low';
-  return mobile?(mem>=6&&cores>=8?'medium':'low'):(mem>=8&&cores>=8?'high':'medium');
+  return mobile?(mem>=6&&cores>=8?'medium':'low'):(mem>=8&&cores>=8&&!basic()?'high':'medium');
 }
 /** marks, near, full: largest metres-per-pixel at which each detail is drawn; budget: MB of tiles kept on the GPU.
     Realistic view: facade = same measure for detailed buildings; plants = distance factor for trees and street objects;
