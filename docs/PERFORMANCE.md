@@ -1,18 +1,18 @@
 # Performance: version 4 and version 5
 
-Measured on 22 December 2026 on one computer in Phnom Penh: Intel HD Graphics 630, Chrome, 1600 × 900, both versions online on Cloudflare Pages with the same line and the same camera views. Version 4 was measured once. Repeat with `tools/test/bench_v4.mjs` and `bench_v5.mjs`.
+Measured on 22 December 2026 on one computer in Phnom Penh: Intel HD Graphics 630, Chrome, 1600 × 900, both versions online on Cloudflare Pages with the same line and the same camera views. Version 4 numbers are the middle of three runs on an otherwise idle computer. An earlier single run (41.7 s, 10 to 19 FPS) was disturbed by another test and has been replaced. Repeat with `tools/test/bench_v4.mjs` and `bench_v5.mjs`.
 
 | | Version 4 | Version 5 |
 | --- | --- | --- |
 | Download until the first view is complete | 86.2 MB | 2.9 MB (phone size 3.7 MB) |
-| First visible map | 41.7 s (its only state: everything loaded) | 1.25 to 1.41 s in five first visits |
-| First view complete | 41.7 s | 1.8 s |
+| First visible map | 29.3 s, range 24.9 to 29.9 s (its only state: everything loaded) | 1.25 to 1.41 s in five first visits |
+| First view complete | 29.3 s | 1.8 s |
 | Second visit | not measured | 0.6 s |
-| Street view | 19 FPS | 57 FPS |
-| Skyline | 12.5 FPS | 55 FPS |
-| City overview | 10.2 FPS | 50 FPS |
-| 7 km view | 10.6 FPS | 40 FPS |
-| Script memory | 74 MB | 10 to 24 MB |
+| Street view | 25 FPS | 57 FPS |
+| Skyline | 15 FPS | 55 FPS |
+| City overview | 13 FPS | 50 FPS |
+| 7 km view | 12 FPS | 40 FPS |
+| Script memory | 59 to 87 MB | 10 to 24 MB |
 | Whole city on the server | 131 MB | 30 MB, plus 10 MB of pictures for the 2D map |
 
 "First visible map" means at least 60% of the road and ground tiles in view are drawn. Buildings and the rest follow.
