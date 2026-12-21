@@ -16,6 +16,8 @@ export class FlatMap extends Motion{
       for(let i=Math.max(v.i0,Math.floor(x0/S));i<=Math.min(v.i1,Math.floor(x1/S));i++)for(let j=Math.max(v.j0,Math.floor(y0/S));j<=Math.min(v.j1,Math.floor(y1/S));j++){const t=this.tile(l,i,j);need++;if(t.ok||t.bad)have++;if(!t.ok)continue;const X=Math.round((i*S-x0)*k),Y=Math.round((y1-(j+1)*S)*k);g.drawImage(t.im,X,Y,Math.round(((i+1)*S-x0)*k)-X,Math.round((y1-j*S)*k)-Y)}}
     if(!this.shown&&need&&have===need){this.shown=true;this.first?.()}
     if(this.img.size>220){const old=[...this.img].filter(([,t])=>performance.now()-t.used>3000).sort((a,b)=>a[1].used-b[1].used);for(const [k] of old.slice(0,80))this.img.delete(k)}}
+  makeSprite(k,w,h){return {k,w,h}}freeSprite(){}
+  sprites(list){const s=this.canvas.width/this.cam.W;for(const [q,x,y] of list)this.g.drawImage(q.k,x*s,y*s,q.w*s,q.h*s)}
   async picture(paint){const k=document.createElement('canvas'),s=Math.min(2,devicePixelRatio||1);this.paint(k,s);paint?.(k.getContext('2d'),s,k.width,k.height);return new Promise(ok=>k.toBlob(ok,'image/png'))}
 }
 export {LIMIT};

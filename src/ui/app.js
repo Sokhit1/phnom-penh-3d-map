@@ -17,7 +17,7 @@ export class App{
     for(const l of [this.lists.uni,this.lists.building])for(const p of l){delete p.x;delete p.y}
     const L=this.lists,main={id:'itc-main',en:'Institute of Technology of Cambodia',km:'វិទ្យាស្ថានបច្ចេកវិទ្យាកម្ពុជា',type:'itc',v:L.itc[2].v,kind:'school'};this.itcMain=main;
     this.search=new Search(base,[...L.landmark,main,...L.itc,...L.bridge,...L.road,...L.site]);
-    this.labels=new Labels($('#labels'),view,[...L.landmark.filter(p=>p.kind!=='view'),{...main,p:[6041,1690,18],rank:2,min:500},...L.itc.filter(p=>!/Campus|campus|Garden|Entrance|Building A$/.test(p.en)).map(p=>({...p,p:[p.v[0],p.v[1],p.v[2]],max:620,rank:3})),...L.bridge.map(p=>({...p,kind:'bridge',p:[p.v[0],p.v[1],p.v[2]],rank:4,max:9000}))],p=>this.open(this.find(p)));
+    this.labels=new Labels(view,[...L.landmark.filter(p=>p.kind!=='view'),{...main,p:[6041,1690,18],rank:2,min:500},...L.itc.filter(p=>!/Campus|campus|Garden|Entrance|Building A$/.test(p.en)).map(p=>({...p,p:[p.v[0],p.v[1],p.v[2]],max:620,rank:3})),...L.bridge.map(p=>({...p,kind:'bridge',p:[p.v[0],p.v[1],p.v[2]],rank:4,max:9000}))],p=>this.open(this.find(p)));
     this.labels.avoid=['#top','#right-top','#side','#panel','#card','#controls','#foot'];this.build();this.bind();this.text();if(reason)this.toast(reason,7000)}
   find(p){return (this.lists[p.type]||[]).find(q=>q.id===p.id)||(p.id==='itc-main'?this.itcMain:p)}
   /* ---------- fixed parts ---------- */
@@ -54,7 +54,7 @@ export class App{
     on('#coord',()=>this.copy($('#coord').textContent.trim()));
     const c=$('#compass');if(c){let s=null;c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);const b=c.getBoundingClientRect(),g=e=>Math.atan2(e.clientX-b.left-b.width/2,-(e.clientY-b.top-b.height/2));s={g,last:g(e),sum:0}};
       c.onpointermove=e=>{if(!s)return;let d=s.g(e)-s.last;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;s.last=s.g(e);s.sum+=Math.abs(d);if(s.sum>.12)v.turn(-d)};c.onpointerup=()=>{if(s&&s.sum<=.12)v.fly({a:0},{ms:500});s=null};c.onpointercancel=()=>s=null;c.onclick=e=>{if(e.detail===0)v.fly({a:0},{ms:500})}}
-    v.addEventListener('frame',()=>this.status());v.addEventListener('move',()=>{clearTimeout(this.ht);this.ht=setTimeout(()=>this.hash(),500)});v.addEventListener('mode',()=>this.status());
+    v.addEventListener('frame',()=>this.tick());v.addEventListener('move',()=>{clearTimeout(this.ht);this.ht=setTimeout(()=>this.hash(),500)});v.addEventListener('mode',()=>this.status());
     this.bindSearch();addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName)){e.preventDefault();$('#q').focus()}if(e.key==='Escape'&&!$('#dlg').open){if(!$('#hits').hidden)this.hits(null);else if(this.section)this.hidePanel();else this.close()}});
     addEventListener('hashchange',()=>{if(location.hash!==this.mine)this.route()});addEventListener('resize',()=>this.status());
     $('#dlg').addEventListener('click',e=>{if(e.target===e.currentTarget||e.target.closest('[data-close]'))$('#dlg').close()})}
@@ -63,6 +63,8 @@ export class App{
   status(){const c=this.v.cam,n=$('#needle');if(n)n.setAttribute('transform',`rotate(${-c.a*180/Math.PI} 22 22)`);const d=$('#dim');if(d&&d.dataset.m!==String(this.v.is3D)){d.dataset.m=this.v.is3D;d.firstChild.textContent=this.v.is3D?'2D':'3D';d.dataset.t=this.v.is3D?'to2d':'to3d';d.title=t(d.dataset.t);d.setAttribute('aria-label',d.title)}
     const px=c.w/c.W,max=(small()?70:110)*px,p=10**Math.floor(Math.log10(max)),m=[5,2,1].map(k=>k*p).find(k=>k<=max)||p;$('#scale i').style.width=m/px+'px';$('#scale span').textContent=m>=1000?m/1000+' km':m+' m';
     const [la,lo]=toLatLon(c.x,c.y);$('#coord').textContent=la.toFixed(5)+'° N, '+lo.toFixed(5)+'° E'}
+  /** The scale, compass and position text follow the map ten times a second */
+  tick(){if(this.wait)return;this.wait=setTimeout(()=>{this.wait=0;this.status()},100)}
   toast(s,ms=2600,button){const e=$('#toast');e.textContent=s;if(button){const b=document.createElement('button');b.type='button';b.textContent=button[0];b.onclick=()=>{e.hidden=true;button[1]()};e.append(b)}e.hidden=false;clearTimeout(this.tt);if(ms)this.tt=setTimeout(()=>e.hidden=true,ms)}
   /* ---------- search ---------- */
   bindSearch(){const q=$('#q'),h=$('#hits');let at=-1;
@@ -111,7 +113,7 @@ export class App{
   layers(){const o=this.v.opt,sw=(k,l,dot='')=>`<label class="switch"><span>${dot}${t(l)}</span><input type="checkbox" role="switch" data-opt="${k}" ${o[k]?'checked':''}></label>`;if(this.flat)return sw('labels','l_labels').replace('data-opt="labels" ',`data-opt="labels" ${this.labels.on?'checked':''} `);
     return `<h3>${t('g_city')}</h3>${sw('buildings','l_buildings')}${sw('shadows','l_shadows')}${sw('labels','l_labels').replace('data-opt="labels" ',`data-opt="labels" ${this.labels.on?'checked':''} `)}<h3>${t('g_roads')}</h3>${sw('paint','l_paint')}${sw('yellow','l_yellow')}${sw('medians','l_medians')}${sw('mappedOnly','l_mapped')}<h3>${t('g_checked')}</h3>${this.compare()}`}
   compare(){const o=this.v.opt,sw=(k,l,c)=>`<label class="switch"><span><i class="dot ${c}"></i>${t(l)}</span><input type="checkbox" role="switch" data-opt="${k}" ${o[k]?'checked':''} ${o.vrOn?'':'disabled'}></label>`;return `<div class="seg"><button type="button" data-vr="0" aria-pressed="${!o.vrOn}">${t('before')}</button><button type="button" data-vr="1" aria-pressed="${o.vrOn}">${t('after')}</button></div>${sw('vrMarks','l_marks','ok')}${sw('vrInfra','l_infra','ok')}${sw('vrEst','l_est','est')}`}
-  option(k,on){if(k==='labels'){this.labels.on=on;this.labels.draw()}else this.v.set(k,on);if(this.section==='layers'||k==='mappedOnly'&&this.section==='roads')this.show(this.section,true);if(this.place?.type==='site')this.card()}
+  option(k,on){if(k==='labels'){this.labels.on=on;this.v.draw()}else this.v.set(k,on);if(this.section==='layers'||k==='mappedOnly'&&this.section==='roads')this.show(this.section,true);if(this.place?.type==='site')this.card()}
   /* ---------- places ---------- */
   camOf(p){const c=this.v.cam;if(p.v)return {...placeView([0,...p.v],c.W,c.H)};return {x:p.X-ORIGIN[0],y:p.Y-ORIGIN[1],z:0,w:Math.max(p.kindLabel==='Road'?420:260,(p.kindLabel==='Road'?420:260)*c.W/c.H*.77),a:this.v.cam.a,e:.62}}
   spot(p){return p.p?[p.p[0]-ORIGIN[0],p.p[1]-ORIGIN[1]]:p.v?[p.v[0]-ORIGIN[0],p.v[1]-ORIGIN[1]]:[p.X-ORIGIN[0],p.Y-ORIGIN[1]]}

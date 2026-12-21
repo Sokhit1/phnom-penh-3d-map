@@ -34,3 +34,9 @@ ${kind==='house'?`
  rgba=vec4(mix(c,uHaze,fog),1.);}`;
 export const skyVertex=head+`out vec2 vUv;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);vUv=p;gl_Position=vec4(p,.99999,1.);}`;
 export const skyFragment=head+`in vec2 vUv;uniform vec3 uF,uR,uU,uHaze,uTop;out vec4 rgba;void main(){vec3 d=normalize(uF+vUv.x*uR+vUv.y*uU);rgba=vec4(mix(uHaze,uTop,smoothstep(0.,.45,d.z)),1.);}`;
+
+/* place names: a picture placed on the screen */
+export const spriteVertex=`#version 300 es
+uniform vec4 uRect;out vec2 uv;void main(){uv=vec2(gl_VertexID&1,gl_VertexID>>1);gl_Position=vec4(uRect.xy+uv*uRect.zw,0,1);}`;
+export const spriteFragment=`#version 300 es
+precision mediump float;uniform sampler2D uTex;in vec2 uv;out vec4 rgba;void main(){rgba=texture(uTex,uv);}`;

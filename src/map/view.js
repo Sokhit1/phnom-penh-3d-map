@@ -44,6 +44,10 @@ export class MapView extends Motion{
     this.emit('frame');if(this.anim||moving||this.tiles?.ready.length)this.draw();
     else if(this.tiles&&!this.tiles.busy&&!this.idle){this.idle=true;this.emit('idle')}
     if(this.tiles?.busy)this.idle=false}
+  /* place names, drawn on top of the finished picture */
+  makeSprite(k,w,h){return this.r.sprite(k,w,h)}
+  freeSprite(s){this.r.gl.deleteTexture(s.t)}
+  sprites(list){if(!this.off)this.r.sprites(list)}
   render(width,height){const r=this.r,c=this.cam,q=this.q,o=this.opt,flat=c.fov<.3;r.begin(c,this.env,width,height);if(!this.tiles)return;
     const solid=[],ground=[],road=[],mark=[],houses=[],mpp=c.mpp;
     for(const t of this.tiles.tiles.values()){if(t.state!==3||t.d<0)continue;
