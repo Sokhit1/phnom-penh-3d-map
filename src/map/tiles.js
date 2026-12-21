@@ -1,14 +1,16 @@
 // Decides which tiles are needed for the camera, loads the nearest first and frees the ones left behind.
+/** Closer than this (metres per pixel) roads and ground use the full sector; farther away the small overview copy. */
+export const NEAR_ROADS=1.6;
 export class Tiles{
   constructor(base,index,renderer,onchange){
     this.base=base;this.ix=index;this.r=renderer;this.onchange=onchange;this.tiles=new Map();this.jobs=new Map();this.queue=[];this.failed=new Map();this.nid=1;this.received=0;this.ready=[];
     const n=Math.min(3,Math.max(1,(navigator.hardwareConcurrency||4)-2));
     this.workers=Array.from({length:n},()=>{const w=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});w.onmessage=e=>this.reply(e.data);w.onerror=e=>{e.preventDefault();this.dead=e.message||'worker';this.onchange('error')};w.load=0;return w});
-    for(const [set,list] of Object.entries(index.tiles))for(const [k,size] of Object.entries(list)){const [i,j]=k.split('_').map(Number),big=set==='g'||set==='h',s=big?3200:800,x=big?i*3200-700:i*800-700,y=big?j*3200-370:j*800-370;
-      this.tiles.set(set+'/'+k,{id:set+'/'+k,set,kind:set==='h'?'houses':'chunks',size,b:[x-60,y-60,-1,x+s+60,y+s+60,set==='g'?5:60],state:0,used:0})}
+    for(const [set,list] of Object.entries(index.tiles))for(const [k,size] of Object.entries(list)){const [i,j]=k.split('_').map(Number),big=set==='g'||set==='h'||set==='o',s=big?3200:800,x=big?i*3200-700:i*800-700,y=big?j*3200-370:j*800-370;
+      this.tiles.set(set+'/'+k,{id:set+'/'+k,set,kind:set==='h'?'houses':'chunks',size,b:[x-60,y-60,-1,x+s+60,y+s+60,set==='g'||set==='o'?5:60],state:0,used:0})}
     addEventListener('online',()=>this.retry())}
   async file(name,kind,signal){return new Promise((ok,no)=>this.send({id:name,url:name,kind,ok,no}))}
-  send(t){const w=this.workers.reduce((a,b)=>b.load<a.load?b:a),id=this.nid++;w.load++;t.job=id;this.jobs.set(id,{t,w});w.postMessage({id,kind:t.kind,url:new URL(this.base+t.id+(t.id.endsWith('.bin')?'':'.bin'),document.baseURI).href})}
+  send(t){const w=this.workers.reduce((a,b)=>b.load<a.load?b:a),id=this.nid++;w.load++;t.job=id;this.jobs.set(id,{t,w});w.postMessage({id,kind:t.kind,url:new URL(this.base+t.id+(t.id.endsWith('.bin')?'':'.bin')+'?v='+this.ix.v,document.baseURI).href})}
   reply(m){const j=this.jobs.get(m.id);if(!j)return;
     if(m.bytes){this.received+=m.bytes;this.onchange('bytes');return}
     if(m.retry){this.onchange('retry');return}
@@ -24,7 +26,7 @@ export class Tiles{
     const now=performance.now(),need=[];const flat=cam.fov<.3;
     for(const t of this.tiles.values()){
       const d=cam.box(t.b);t.d=d;if(d<0)continue;const m=d*cam.mpp;let p;
-      if(t.set==='g')p=m;else if(t.set==='h'){if(!opt.buildings||m>14)continue;p=m*1.6+.4}
+      if(t.set==='o')p=m*.4;else if(t.set==='g'){if(m>NEAR_ROADS)continue;p=m}else if(t.set==='h'){if(!opt.buildings||m>14)continue;p=m*1.6+.4}
       else if(t.set==='d'){if(m>q.near)continue;p=m*1.2+.2}else{if(m>q.full||flat)continue;p=m+.6}
       t.used=now;if(t.state===0){t.p=p;need.push(t)}}
     need.sort((a,b)=>a.p-b.p);

@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>2D pictures</title><style>body{margin:0}#s{width:1024px;height:1024px}canvas{width:100%;height:100%}</style><div id="s"><canvas></canvas></div>
+<script type="module">
+import {MapView,FOV2} from '../../src/map/view.js';import * as cam from '../../src/map/camera.js';
+cam.LIMIT[0]=cam.LIMIT[1]=-9e4;cam.LIMIT[2]=cam.LIMIT[3]=9e4;
+const v=new MapView(document.querySelector('canvas'),'../../data/','high');v.is3D=false;await v.start(v.home());
+window.shoot=async(m,i,j,q)=>{const S=m*512;await v.fly({x:(i+1)*S,y:(j+1)*S,z:0,w:1024*m,a:0,e:1},{instant:true});const t=performance.now();let calm=0;
+  while(calm<3&&performance.now()-t<20000){await new Promise(r=>setTimeout(r,20));v.draw();calm=!v.tiles.busy&&!v.tiles.pending&&!v.tiles.ready.length?calm+1:0}
+  v.render(2048,2048);const all=new OffscreenCanvas(2048,2048);all.getContext('2d').drawImage(v.canvas,0,0);const out=[];// copied at once: the browser clears the map canvas afterwards
+  for(const [x,y] of [[0,1],[1,1],[0,0],[1,0]]){const k=new OffscreenCanvas(512,512),g=k.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(all,x*1024,y*1024,1024,1024,0,0,512,512);
+    const b=await k.convertToBlob({type:'image/webp',quality:q});out.push(await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result.split(',')[1]);f.readAsDataURL(b)}))}return out};
+window.ok=1;
+</script>
