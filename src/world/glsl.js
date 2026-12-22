@@ -25,7 +25,7 @@ ${{tile:`p=uOff+vec3(vec2(aPos.xy)*uScale.x,float(aPos.z)*uScale.y);vCol=texelFe
  facade:`vec3 l=vec3(vec2(aPos.xy)/32.,float(aPos.z)*.01);p=uOff+l;vKind=ivec2(aPos.w,int(aUv.w));vUv=vec2(aUv.xy)*.01;vDim=vec2(float(aUv.y),float(aUv.z))*.01;vUv.y=l.z;vZ=l.z;`,
  plant:`float s=iPos.w*.001,r=iVar.x*.001,c=cos(r),n=sin(r);vec3 q=aPos*s;q.xy=mat2(c,n,-n,c)*q.xy;vec3 b=vec3(iPos.xy/32.,iPos.z*.01)+uOff;
   float w=aNrm.w*s,ph=TIME*1.15+iPos.x*.011+iPos.y*.007;q.xy+=vec2(sin(ph),cos(ph*.83+aPos.z))*w*.16+vec2(sin(TIME*3.7+aPos.x*2.+iPos.x),cos(TIME*3.1+aPos.y*2.))*w*.035;
-  p=b+q;vN=vec3(mat2(c,n,-n,c)*aNrm.xy,aNrm.z);vUv=aUv;vC=aCol;vI=vec2(iVar.z/32767.,iVar.y);
+  p=b+q;vN=vec3(mat2(c,n,-n,c)*aNrm.xy,aNrm.z);vUv=aUv;vC=aCol;vI=vec2(iVar.z/32767.,iVar.y<.5?0.:(abs(c)>abs(n)?1.:2.));
   if(uFade.y>0.){float d=length(b);if(d<uFade.x||d>=uFade.y)p=vec3(0.,0.,1e7);}`}[kind]}
 ${shadow?`vec3 k=p-e_sc.xyz;vPos=p;gl_Position=vec4(dot(k,e_sr.xyz)*e_sc.w,dot(k,e_su.xyz)*e_sc.w,-dot(k,e_dir.xyz)*e_sc.w*.5,1.);`:`if(e_mir.x<0.)p.z=e_mir.y-p.z;vPos=p;gl_Position=uMat*vec4(p,1.);`}}`;
 const common=`
@@ -54,12 +54,34 @@ vec3 ground(int m,vec3 col,vec3 p,vec3 w,float dist,inout vec3 N,inout float glo
  if(m==1){float v=.066+.020*(a.g-.5)*mid*2.+.016*(big.g-.5)*mid*2.;v*=1.+near*(.55*(nz(w.xy*.9).r-.5)+.25*(b.r-.5));
   vec2 q=floor(w.xy/vec2(5.3,3.1));float h=hash(q);vec2 f=abs(fract(w.xy/vec2(5.3,3.1))-.5);if(h>.955)v*=1.-.22*mid*step(max(f.x,f.y),.43);
   v*=1.-.35*near*smoothstep(.60,.66,a.b)*smoothstep(.45,.6,b.g);gloss=.10+.25*smoothstep(.55,.8,a.g);N=normalize(N+vec3(nz(w.xy*.7).ba-.5,0.)*.16*near);return vec3(v,v*1.015,v*1.05);}
- if(m==2){vec3 c=lin(col)*.72;vec2 g=w.xy*2.5,i=floor(g),f=abs(fract(g)-.5);float e=fwidth(g.x)+fwidth(g.y),j=near*(1.-smoothstep(.2,.8,e));float r=hash(i);c=mix(c,mix(c,vec3(.33,.20,.14),.55*step(.80,r))*(.84+.30*hash(i+7.)),j);c*=1.-.42*j*smoothstep(.45,.485,max(f.x,f.y));return c*(.86+.30*(a.g*.6+b.g*.4));}
+ // Staggered concrete pavers, with mortar and a sun-facing bevel at close range.
+ if(m==2){
+  vec2 g=w.xy*vec2(2.5,5.);
+  vec2 px=max(fwidth(g),vec2(.001));
+  g.x+=.5*mod(floor(g.y),2.);
+  vec2 cell=floor(g),uv=fract(g);
+  vec2 edge=min(uv,1.-uv);
+  float j=near*(1.-smoothstep(.2,.75,max(px.x,px.y)));
+  vec2 joint=1.-smoothstep(vec2(.006,.012),vec2(.018,.036)+px*.5,edge);
+  vec3 slab=mix(lin(col)*.76,vec3(.34,.215,.155),.38*step(.74,hash(floor(w.xy/4.))));
+  vec3 c=mix(lin(col)*.72,slab*(.93+.14*hash(cell)),j);
+  c*=1.-.46*j*max(joint.x,joint.y);
+  N=normalize(N+vec3(sign(uv-.5)*joint,0.)*.24*j);
+  return c*(.87+.26*b.g);
+ }
  if(m==8){vec3 c=lin(col);vec2 d=w.xy-vec2(641.,-1052.);float r=length(d),t=atan(d.y,d.x);vec2 g=vec2(r*.8,t*floor(r)*.45),f=abs(fract(g)-.5);float j=near;c*=.90+.18*a.g+.10*j*hash(floor(g));c*=1.-.30*j*smoothstep(.46,.485,f.x);float ring=smoothstep(.12,.0,abs(fract(r/6.)-.5)-.38);return mix(c,vec3(.34,.17,.11),.55*ring*mid);}
  if(m==3){float g=a.g*.5+b.g*.3+big.g*.35;vec3 c=mix(vec3(.062,.096,.030),vec3(.150,.172,.066),smoothstep(.3,.85,g));c=mix(c,vec3(.23,.19,.095),.45*smoothstep(.66,.85,a.b)*mid);c*=1.+near*.7*(nz(w.xy*1.3).r-.5);return mix(lin(col)*.62,c,.35+.65*DETAIL);}
  if(m==6){vec3 c=mix(lin(col)*vec3(.60,.585,.54),vec3(.33,.27,.19),.5*smoothstep(.45,.75,a.g)*mid);c*=.86+.30*b.g*mid+.30*near*(nz(w.xy*.8).r-.5);return mix(c,vec3(.30,.29,.27),.6*smoothstep(.52,.60,big.b)*mid);}
  if(m==7){return vec3(.52,.505,.465)*(.80+.30*b.g*near+.12*a.g);}
- if(m==5){float wear=mid*smoothstep(.50,.78,a.g*.45+nz(w.xy*.6).r*.35+b.g*.35);return mix(lin(col)*.80,vec3(.10),wear*.62);}
+ // Preserve the mapped paint colours and coverage as thin lines recede.
+ if(m==5){
+  float grain=nz(w.xy*.74).r;
+  float chip=smoothstep(.61,.78,.48*grain+.32*b.g+.20*a.g);
+  float dirt=mid*smoothstep(.35,.8,a.g);
+  vec3 stripe=lin(col)*(.94-.14*dirt+.12*near*(grain-.5));
+  gloss=.16+.22*near*(1.-chip);
+  return mix(stripe,vec3(.067,.068,.071),chip*.78*near);
+ }
  return lin(col);}
 /** rivers and ponds: moving ripples, sky and sun reflection, muddy shallows near the bank */
 vec3 water(vec3 p,vec3 w,float dist){vec2 u0=(w.xy-vec2(-26400.,-18900.))/vec2(42500.,37800.);float sh=texture(uShore,u0).r;bool river=sh>.42;vec3 v=p/dist;float t=TIME*e_opt.y;
@@ -155,7 +177,16 @@ void main(){int m=int(vC.a*255.+.5);float dist=length(vPos);vec3 w=vPos+e_eye.xy
   a=mix(a,a*vec3(1.35,1.12,.62),vI.x*.55)*(.80+.40*fract(vI.x*7.3));float s=sunlit(vPos,vec3(0.,0.,1.)*.4),d=dot(N,e_dir.xyz),wrap=max(d*.62+.38,0.),back=pow(max(dot(v,e_dir.xyz),0.),4.)*.55*max(-dot(N,v),0.3);
   c=a*(e_sun.rgb*(wrap*.72+back)*(.18+.82*s)+mix(e_gnd.rgb,e_sky.rgb,N.z*.5+.5)*(.70+.45*max(N.z,0.))+lamps(w,vec3(0.,0.,1.),0.)*.8);}
  else{N=normalize(N);if(dot(N,v)>0.)N=-N;float s=sunlit(vPos,N);if(m==9)a*=.6+.8*texture(uNoise,vec2(w.x+w.y,w.z*.4)*.6).g;c=lit(a,N,vPos,w,.9,s,.5);
-  if(m==1){c=mix(a*.6,vec3(1.,.72,.40)*2.6,NIGHT);}else if(m==2||m==3||m==4){float on=(vI.x<.5)==(m==2)&&m!=3?1.:0.;c=a*(.12+on*(1.6+1.4*NIGHT));}else if(m==0){vec3 r=reflect(v,N);c+=sky(vec3(r.xy,abs(r.z)))*.07;}}
+  if(m==1){c=mix(a*.6,vec3(1.,.72,.40)*2.6,NIGHT);}else if(m==2||m==3||m==4){
+// Illustrative 72 s cycle. Opposing approaches share an axis. Walk heads
+    // (variant 0) have an exclusive interval and a clearance before restart.
+    float t=mod(TIME,72.);
+    float phase=t-(vI.y-1.)*28.;
+    int lamp=2;
+    if(vI.y<.5){if(t>=56.&&t<68.)lamp=4;}
+    else if(phase>=0.&&phase<26.)lamp=phase<23.?4:3;
+    c=m==lamp?a*(2.4+1.1*NIGHT)+vec3(.045):a*.055+vec3(.009);
+  }else if(m==0){vec3 r=reflect(v,N);c+=sky(vec3(r.xy,abs(r.z)))*.07;}}
  rgba=vec4(film(haze(c,vPos)),A);}`;
 export const depthOnly=`#version 300 es
 precision mediump float;void main(){}`;
