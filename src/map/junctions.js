@@ -185,7 +185,8 @@ export const junctionIds=new Set(sites.map(s=>s[2]));
 // Marking chunks can contain several streets. Work in metres across chunk
 // boundaries, then compact only their draw ranges, preserving all other layers.
 export function restrictMarkings(vertices,index,list){
-  const marks=list.filter(c=>c.cls==='mark');
+  // Markings from the edited plan (tools/markings) are complete as they are.
+  const marks=list.filter(c=>c.cls==='mark'&&!c.plan);
   if(!marks.length)return;
   const v=new Uint16Array(vertices),remove=new Set(),bars=new Map();
   const nearby=sites.filter(([x,y])=>marks.some(({b})=>x>b[0]-40&&x<b[3]+40&&y>b[1]-40&&y<b[4]+40));
