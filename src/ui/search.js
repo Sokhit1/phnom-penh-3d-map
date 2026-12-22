@@ -1,3 +1,4 @@
+import {junctionIds} from '../map/junctions.js';
 // Search in English and Khmer. The index (about 270 KB compressed) is only downloaded when someone uses the search box.
 // Order of work: exact words first, then a tolerant search that accepts one or two wrong letters.
 import {NAMES} from './km.js';
@@ -17,7 +18,7 @@ export class Search{
   constructor(base,core){this.base=base;this.core=core.map(e=>this.entry(e,1))}
   entry(e,boost=0){const more=(NAMES[e.id]||[]).filter(Boolean),names=[e.en,e.km,...more].filter(Boolean).map(s=>digits(fold(s)));return {...e,boost,names:[...new Set(names)],a:names[0]||''}}
   spot(e){return e.p?[e.p[0],e.p[1]]:e.v?[e.v[0],e.v[1]]:[e.X,e.Y]}
-  load(){return this.ready||=fetch(this.base+'search.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(d=>{this.yellow=d.yellow;
+  load(){return this.ready||=fetch(this.base+'search.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(d=>{this.yellow=d.yellow.filter(y=>junctionIds.has(y[5]));
       /* a place that the map already lists under the same name becomes another spelling of that entry, not a second result */
       const cells=new Map(),key=(x,y)=>Math.floor(x/400)+','+Math.floor(y/400);for(const e of this.core){if(e.kind==='view')continue;const [x,y]=this.spot(e),k=key(x,y);if(!cells.has(k))cells.set(k,[]);cells.get(k).push([x,y,e])}
       const twin=p=>{const [en,km,k,x,y]=p,names=[en,km].filter(Boolean).map(s=>digits(fold(s))),w=names.map(words);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const [X,Y,e] of cells.get(key(x+i*400,y+j*400))||[]){const d=Math.hypot(x-X,y-Y),bridge=e.type==='bridge';
