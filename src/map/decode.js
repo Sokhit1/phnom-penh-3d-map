@@ -1,3 +1,5 @@
+import {fillets} from './fillets.js';
+import {trimDrives} from './drives.js';
 import {restrictMarkings} from './junctions.js';
 // Turns a downloaded .bin tile into vertex and index buffers. Runs in the web worker and in the data checks.
 import {MeshoptDecoder} from '../vendor/meshopt_decoder.js';
@@ -25,7 +27,7 @@ export function chunks(f){
     list.push({cls:c.c,tag:c.t,key:c.k,o:c.o,s:c.s,b:c.b,x:c.x||0,first:full[0],count:c.m,far});v+=c.n;
   }
   restrictMarkings(vert.buffer,index,list);
-  return {vert:vert.buffer,index,list};
+  return fillets(trimDrives({vert:vert.buffer,index,list}));
 }
 
 /** A number that belongs to one building for ever: the same building always gets the same look. */
