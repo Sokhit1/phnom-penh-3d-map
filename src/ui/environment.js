@@ -3,7 +3,7 @@ import {t} from './i18n.js';import {icon} from './icons.js';import {deviceTier} 
 const $=(s,r=document)=>r.querySelector(s),clock=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(Math.floor(m%60)).padStart(2,'0');
 const TIMES=[[360,'t_sunrise'],[540,'t_morning'],[720,'t_noon'],[960,'t_afternoon'],[1050,'t_golden'],[1110,'t_evening'],[1260,'t_night']];
 /** Switches that belong to the realistic view; the value is the starting state */
-const START={real:true,details:true,materials:true,plants:true,plantsEst:true,shadows:true,water:true,reflect:true,lamps:true,fog:true,bloom:true};
+const START={real:true,details:true,materials:true,trees:false,plants:true,plantsEst:true,shadows:true,water:true,reflect:true,lamps:true,fog:true,bloom:true};
 export class Environment{
   constructor(app,store){this.app=app;this.v=app.v;this.store=store;const v=this.v,s=this.saved=store.get('env',{});this.fps=!!s.fps;
     for(const k in START)if(typeof s[k]==='boolean')v.opt[k]=s[k];if(!v.world)v.opt.real=false;if(s.reach)v.distance(s.reach);this.day=s.day||960;v.world?.setTime(s.time??960,!!s.auto);
@@ -24,14 +24,14 @@ export class Environment{
 <h3>${t('quality')}</h3><div class="field"><select id="level" aria-label="${t('quality')}">${['auto','low','medium','high','ultra'].map(q=>`<option value="${q}" ${v.choice===q?'selected':''}>${t('q_'+q)}${q==='auto'?' · '+t('q_'+deviceTier()):''}</option>`).join('')}</select></div>
 <div class="field"><span>${t('e_reach')}</span><input type="range" id="reach" min="0.5" max="2" step="0.25" value="${v.reach}" aria-label="${t('e_reach')}"></div>
 <h3>${t('e_look')}</h3>${sw('real','e_real',true)}${sw('details','e_details')}${sw('materials','e_materials')}
-<h3>${t('e_plants')}</h3>${sw('plants','e_plants_on')}${sw('plantsEst','e_plants_est',on&&o.plants,'<i class="dot est"></i>')}<p class="fine pad">${t('e_plants_note')}</p>
+<h3>${t('e_plants')}</h3>${sw('trees','e_trees')}${sw('plants','e_plants_on')}${sw('plantsEst','e_plants_est',on&&(o.plants||o.trees),'<i class="dot est"></i>')}<p class="fine pad">${t('e_plants_note')}</p>
 <h3>${t('e_light')}</h3>${sw('shadows','l_shadows',true)}${sw('lamps','e_lamps')}${sw('bloom','e_bloom')}${sw('fog','e_fog')}
 <h3>${t('e_water')}</h3>${sw('water','e_water_on')}${sw('reflect','e_reflect')}
 <h3>${t('e_speed')}</h3><label class="switch"><span>${t('e_fps')}</span><input type="checkbox" role="switch" data-env="fps" ${this.fps?'checked':''}></label><button type="button" class="wide-btn" data-reset>${t('e_reset')}</button><p class="fine pad">${t('e_note')}</p>`}
   /** true when the click or change was for this section */
   change(e){const el=e.target,v=this.v;if(el.id==='time'){this.clock();this.keep();return true}if(el.id==='level'){this.store.set('quality',el.value);v.quality(el.value);return true}if(el.id==='reach'){v.distance(+el.value);this.keep();return true}
     const k=el.dataset.env;if(!k)return false;if(k==='fps'){this.fps=el.checked;this.meter(true)}else if(k==='auto')v.world.setTime(v.world.time,el.checked);else v.set(k,el.checked);
-    if(k==='real'&&!el.checked)v.set('night',v.opt.night);this.keep();if(['real','plants','auto'].includes(k))this.app.show('environment',true);return true}
+    if(k==='real'&&!el.checked)v.set('night',v.opt.night);this.keep();if(['real','trees','plants','auto'].includes(k))this.app.show('environment',true);return true}
   input(e){if(e.target.id==='time'){this.v.world.setTime(+e.target.value);return true}if(e.target.id==='reach'){this.v.distance(+e.target.value);return true}return false}
   click(b){const v=this.v;if(b.dataset.min){v.world.setTime(+b.dataset.min);const r=$('#time');if(r){r.value=b.dataset.min;r.disabled=false}const a=$('[data-env=auto]');if(a)a.checked=false;this.keep();return true}if(b.dataset.cam){v.cams.enter(b.dataset.cam);return true}
     if('reset' in b.dataset){for(const k in START)v.opt[k]=START[k]&&!!v.world;this.fps=false;this.meter(true);v.distance(1);this.store.set('quality','auto');v.quality('auto');v.world?.setTime(960);this.keep();this.app.show('environment',true);return true}return false}
