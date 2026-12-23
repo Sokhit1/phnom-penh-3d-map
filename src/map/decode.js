@@ -80,4 +80,54 @@ export function houses(f){
 }
 export {bytesOf,typed};
 export function base(f){return {pos:typed(f,f.head.pos,Float32Array),col:typed(f,f.head.col,Uint16Array),n:f.head.n,ground:f.head.ground}}
-export function instances(f){return f.head.sets.map(s=>({name:s.name,tag:s.tag,n:s.n,m:s.m,count:s.count,v:typed(f,s.v,Float32Array),i:typed(f,s.i,Uint16Array),inst:typed(f,s.inst,Float32Array),flag:typed(f,s.flag,Uint8Array)}))}
+function originalInstances(f){return f.head.sets.map(s=>({name:s.name,tag:s.tag,n:s.n,m:s.m,count:s.count,v:typed(f,s.v,Float32Array),i:typed(f,s.i,Uint16Array),inst:typed(f,s.inst,Float32Array),flag:typed(f,s.flag,Uint8Array)}))}
+
+// Front of the blue crossing sign faces local -Y. Draw one shared symbol
+// for all instances, using the existing white and dark palette entries.
+export function instances(f){
+  const sets=originalInstances(f),sign=sets.find(s=>s.name==='sign');
+  if(!sign)return sets;
+  const vertices=Array.from(sign.v),faces=Array.from(sign.i);
+  function polygon(points,color=328){
+    const n=vertices.length/4;
+    for(const [x,z] of points)vertices.push(x,color===14?-.139:-.145,z,color);
+    for(let k=2;k<points.length;k++)faces.push(n,n+k-1,n+k);
+  }
+  polygon([[-.46,2.31],[.46,2.31],[0,3.15]],14);
+  for(let i=-2;i<=2;i++){
+    const x=i*.145;
+    polygon([[x-.047,2.34],[x+.047,2.34],[x*.85+.034,2.413],[x*.85-.034,2.413]]);
+  }
+  const line=(x,z,X,Z,width)=>{
+    const r=width/(2*Math.hypot(X-x,Z-z)),a=(z-Z)*r,b=(X-x)*r;
+    polygon([[x-a,z-b],[X-a,Z-b],[X+a,Z+b],[x+a,z+b]]);
+  };
+  polygon(Array.from({length:16},(_,i)=>[-.051+.052*Math.cos(i*Math.PI/8),2.88+.052*Math.sin(i*Math.PI/8)]));
+  line(-.034,2.811,.025,2.626,.081);
+  line(-.038,2.773,-.116,2.652,.038);
+  line(-.116,2.652,-.21,2.606,.038);
+  line(-.01,2.788,.116,2.716,.04);
+  line(.108,2.732,.144,2.61,.04);
+  line(.016,2.65,-.108,2.531,.055);
+  line(-.1,2.548,-.18,2.447,.05);
+  line(.016,2.65,.088,2.54,.056);
+  line(.074,2.55,.213,2.444,.05);
+  sign.v=new Float32Array(vertices);sign.i=new Uint16Array(faces);
+  sign.n=vertices.length/4;sign.m=faces.length;
+
+  // Estimated right-side approach positions at City Center Blvd × 102 and 82.
+  // Each row is a roadside point and the incoming vehicle direction.
+  const approaches=[
+    [-1276,789,-.08,1],[-1305,828,.08,-1],[-1314,797,1,.08],[-1267,821,-1,-.08],
+    [-1348,1654,-.08,1],[-1366,1687,.08,-1],[-1377,1659,1,.08],[-1340,1679,-1,-.08]
+  ];
+  const data=Array.from(sign.inst);
+  for(const [x,y,dx,dy] of approaches){
+    const length=Math.hypot(dx,dy),u=dx/length,w=dy/length;
+    data.push(x,y,u,w,x+w,y-u,u,w,0);
+  }
+  sign.inst=new Float32Array(data);
+  sign.count=data.length/9;
+  const flags=new Uint8Array(sign.count);flags.set(sign.flag);sign.flag=flags;
+  return sets;
+}

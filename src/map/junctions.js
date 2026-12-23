@@ -185,8 +185,7 @@ export const junctionIds=new Set(sites.map(s=>s[2]));
 // A bar can have a top, bottom and vertical faces. Transform its vertices
 // together so a deleted stripe cannot leave thin vertical edges behind.
 function fitCrossing(group,v,index,hidden,x,y){
-  const {o,s}=group[0];
-  if(group.some(a=>a.o!==o))return;
+  const frames=new Map();
   let u=0,w=0;
   for(const a of group){
     const sign=a.u*group[0].u+a.w*group[0].w<0?-1:1;
@@ -201,7 +200,7 @@ function fitCrossing(group,v,index,hidden,x,y){
     const t=(a.y-y)*u-(a.x-x)*w;
     let row=rows.find(r=>Math.abs(r.t-t)<.08);
     if(!row){row={t,center:a,ids:new Set()};rows.push(row)}
-    for(let k=a.j;k<a.j+3;k++)row.ids.add(index[k]);
+    for(let k=a.j;k<a.j+3;k++){row.ids.add(index[k]);frames.set(index[k],a)}
   }
   if(rows.length<3||rows.some(r=>r.ids.size<4))return;
   rows.sort((a,b)=>a.t-b.t);
@@ -209,7 +208,7 @@ function fitCrossing(group,v,index,hidden,x,y){
   if(span/(rows.length-1)<.55)return;
   // Use 0.5 m paint and equal gaps, keeping the run inside the source span.
   const count=Math.min(rows.length,1+Math.floor(span+.04));
-  const length=group.reduce((sum,a)=>sum+a.len,0)/group.length;
+  const length=Math.max(...group.map(a=>a.len));
   // At the divided junction near 11.55572,104.92058 each carriageway
   // was fitted independently. Use a common line on each of its four arms.
   const dx=x+189,dy=y+1114;
@@ -230,6 +229,7 @@ function fitCrossing(group,v,index,hidden,x,y){
       if(used.has(id))return;
       used.add(id);
       if(i>=count){omit.push(id);continue}
+      const {o,s}=frames.get(id);
       const px=v[4*id]*s[0]+o[0],py=v[4*id+1]*s[0]+o[1];
       const a=row.center;
       const along=Math.sign((px-a.x)*sourceU+(py-a.y)*sourceW)*length/2;
@@ -251,13 +251,13 @@ function fitApproaches(runs,v,index,hidden,paint){
   const paired=new Set();
   for(const a of runs){
     if(paired.has(a))continue;
-    let best=null,gapLimit=6;
+    let best=null,gapLimit=7;
     const {u,w,len,tag,o}=a.bars[0];
     const across=b=>b.y*u-b.x*w;
     for(const b of runs){
       if(a===b||paired.has(b))continue;
       const q=b.bars[0];
-      if(q.tag!==tag||q.o!==o||Math.abs(q.len-len)>.12||Math.abs(q.u*u+q.w*w)<.998)continue;
+      if(q.tag!==tag||Math.abs(q.len-len)>1.15||Math.abs(q.u*u+q.w*w)<.998)continue;
       const dx=b.x-a.x,dy=b.y-a.y;
       if(Math.abs(dx*u+dy*w)>1.9||Math.hypot(dx,dy)>26)continue;
       const dir=Math.sign(dy*u-dx*w);
@@ -393,6 +393,16 @@ export function restrictMarkings(vertices,index,list){
     if(!groupBars.some(b=>Math.hypot(b.x-start.x,b.y-start.y)>.4))continue;
     if(close(x,y,32))runs.push({bars:groupBars,x,y});
     else for(const b of groupBars)for(let k=b.j;k<b.j+3;k++)hidden.add(index[k]);
+  }
+  // Thin side faces sometimes belong to a different chunk than their
+  // stripe. Drop those vertical slivers before moving the paint surfaces.
+  const stripeVertices=new Set(hidden);
+  for(const run of runs)for(const b of run.bars)
+    for(let j=b.j;j<b.j+3;j++)stripeVertices.add(index[j]);
+  for(const c of marks)for(let j=c.first;j<c.first+c.count;j+=3){
+    const a=index[j],b=index[j+1],d=index[j+2];
+    if(!stripeVertices.has(a)&&!stripeVertices.has(b)&&!stripeVertices.has(d))continue;
+    if(v[4*a+2]!==v[4*b+2]||v[4*a+2]!==v[4*d+2])remove.add(j);
   }
   fitApproaches(runs,v,index,hidden,paint);
   for(const c of marks){
