@@ -25,7 +25,7 @@ export function chunks(f){
     MeshoptDecoder.decodeVertexBuffer(vert.subarray(v*8,(v+c.n)*8),c.n,8,bytesOf(f,c.v));
     const read=(m,at)=>{const part=new Uint32Array(m);MeshoptDecoder.decodeIndexBuffer(new Uint8Array(part.buffer),m,4,bytesOf(f,at));for(let k=0;k<m;k++)index[i+k]=part[k]+v;i+=m;return [i-m,m]};
     const full=read(c.m,c.i),far=[full];for(const l of c.l||[])far.push(l?read(...l):far[far.length-1]);
-    list.push({cls:c.c,tag:c.t,key:c.k,o:c.o,s:c.s,b:c.b,x:c.x||0,first:full[0],count:c.m,far});v+=c.n;
+    list.push({cls:c.c,tag:c.t,key:c.k,o:c.o,s:c.s,b:c.b,x:c.x||0,plan:c.plan||0,first:full[0],count:c.m,far});v+=c.n;
   }
   restrictMarkings(vert.buffer,index,list);
   return cleanup(trimLoops(fillets(trimDrives({vert:vert.buffer,index,list}))));

@@ -3,6 +3,12 @@ import {Camera,FOV2,FOV3,LIMIT} from './camera.js';import {Motion} from './motio
 import {Renderer} from './renderer.js';import {Tiles,NEAR_ROADS} from './tiles.js';import {LEVELS,deviceTier} from './quality.js';import {bindInput} from './input.js';
 import {World} from '../world/world.js';import {Cameras} from '../world/cameras.js';import {Modules} from '../world/api.js';
 const DAY={haze:[.86,.895,.91],sky:[.50,.70,.84],night:0},NIGHT={haze:[.055,.085,.13],sky:[.015,.03,.065],night:1};
+/** Cuts the far ground into triangles of at most 1 km. Whole, some are 43 km wide: seen from eye level their depth is so
+ *  inexact that they cover the streets. */
+function fine(d,max=1000){const pos=[],col=[];let ground=0;const cut=(a,b,c,k)=>{const l=[[a,b,c],[b,c,a],[c,a,b]].map(([p,q,r])=>[Math.hypot(p[0]-q[0],p[1]-q[1]),p,q,r]).sort((x,y)=>y[0]-x[0])[0];
+    if(l[0]<=max){pos.push(...a,...b,...c);col.push(k,k,k);return}const [,p,q,r]=l,m=[(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2];cut(p,m,r,k);cut(m,q,r,k)};
+  for(let i=0;i<d.n;i+=3){if(i===d.ground)ground=col.length;const v=j=>[d.pos[3*j],d.pos[3*j+1],d.pos[3*j+2]];cut(v(i),v(i+1),v(i+2),d.col[i])}
+  return {pos:new Float32Array(pos),col:new Uint16Array(col),n:col.length,ground:d.ground>=d.n?col.length:ground}}
 export class MapView extends Motion{
   constructor(canvas,base,quality='auto'){super();this.canvas=canvas;this.base=base;this.cam=new Camera();this.is3D=true;
     this.opt={buildings:true,shadows:true,paint:true,yellow:true,medians:true,mappedOnly:false,vrOn:true,vrMarks:true,vrInfra:true,vrEst:true,night:false,
@@ -20,7 +26,7 @@ export class MapView extends Motion{
     const first=this.common();this.draw();await first;this.draw()}
   /** Files used everywhere: far ground, distant landmarks, signs and medians */
   async common(){const T=this.tiles,one=(id,kind)=>T.file(id,kind);
-    const b=one('base.bin','base').then(d=>{this.ground=this.r.floats(d.pos,d.col);this.ground.n=d.n;this.ground.g=d.ground;this.draw()});
+    const b=one('base.bin','base').then(d=>{const g=fine(d);this.ground=this.r.floats(g.pos,g.col);this.ground.n=g.n;this.ground.g=g.ground;this.draw()});
     const l=one('landmarks.bin','chunks').then(d=>{this.far=this.r.mesh('tile',d.vert,d.index);this.far.list=d.list;for(const c of d.list){const [i,j]=c.key.split(',');c.cell='d/'+i+'_'+j}this.draw()});
     const s=one('instances.bin','instances').then(list=>{this.sets=list.map(s=>this.group(s));this.draw()});
     await b;await Promise.all([l,s])}
