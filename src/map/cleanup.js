@@ -1,3 +1,4 @@
+import {clearInteriors} from './drives.js';
 import {crossings} from './crossings.js';
 // Signed crossings with a clear road-width span, in local metres.
 // Centre, traffic direction, stripe count and surface height.
@@ -33,6 +34,7 @@ function addRows(tile){
 // Compact only edited buffers. Preserve separate visibility and distance ranges.
 export function cleanup(tile){
   addRows(tile);
+  tile=clearInteriors(tile);
   const ranges=tile.list.flatMap(c=>[...new Set(c.far)]);
   if(ranges.reduce((n,r)=>n+r[1],0)===tile.index.length)return tile;
   const src=new Uint16Array(tile.vert),remap=new Uint32Array(src.length/4);

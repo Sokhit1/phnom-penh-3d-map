@@ -1586,7 +1586,8 @@ export function trimDrives(tile,areas=cuts){
   const v=new Uint16Array(tile.vert),extra=[],indices=[];
   let changed=false;
   for(const c of tile.list){
-    if(c.cls!=='road')continue;
+    const paint=areas===interiors&&c.cls==='mark'&&!c.plan;
+    if(c.cls!=='road'&&!paint)continue;
     const [x,y,,X,Y]=c.b,local=areas.filter(q=>overlaps(q,x,y,X,Y));
     if(!local.length)continue;
     const [ox,oy]=c.o,s=c.s[0];
@@ -1599,7 +1600,7 @@ export function trimDrives(tile,areas=cuts){
       for(let j=start;j<start+count;j+=3){
         const a=tile.index[j],b=tile.index[j+1],d=tile.index[j+2],mat=v[4*a+3];
         // V6 asphalt palette entries only.
-        if(mat!==2&&mat!==354){indices.push(a,b,d);continue}
+        if(!(paint&&mat>=12&&mat<=16)&&mat!==2&&mat!==354){indices.push(a,b,d);continue}
         const A=point(a),B=point(b),D=point(d);
         const l=Math.min(A[0],B[0],D[0]),r=Math.max(A[0],B[0],D[0]);
         const low=Math.min(A[1],B[1],D[1]),high=Math.max(A[1],B[1],D[1]);
@@ -1627,4 +1628,23 @@ export function trimDrives(tile,areas=cuts){
   const data=new Uint16Array(v.length+extra.length),index=new Uint32Array(tile.index.length+indices.length);
   data.set(v);data.set(extra,v.length);index.set(tile.index);index.set(indices,tile.index.length);
   return {vert:data.buffer,index,list:tile.list};
+}
+
+// Block interiors south of the roundabout. Boundaries follow the outside
+// edges of the boulevard, the east-west residential street and the avenue.
+const interiors=regions([
+  [1190,-1495,1295,-1495,1295,-1081,1190,-1081],
+  [1295,-1378,1400,-1378,1394.15,-1130,1295,-1130],
+  [1295,-1461,1400,-1461,1400,-1378,1295,-1378],
+  [1437,-1120,1686.7,-1120,1685.58,-1064.05,1437,-1070.15],
+  [1427.76,-1379.35,1692.12,-1374.18,1686.7,-1120,1423.25,-1120],
+  [1423.25,-1120,1437,-1120,1437,-1088,1429.75,-1088],
+  [1426.9,-1463,1586,-1463,1586,-1381.15,1427.9,-1384.32],
+  [1420.4,-1486,1586,-1486,1586,-1463,1426.9,-1463],
+  [1295,-1130,1394.15,-1130,1381.8,-1085,1295,-1085],
+  [1220,-1070,1354,-1066,1354,-1058,1220,-1062],
+  [1095,-1663.9,1290,-1655.45,1290,-1495,1095,-1495],
+]);
+export function clearInteriors(tile){
+  return trimDrives(tile,interiors);
 }
