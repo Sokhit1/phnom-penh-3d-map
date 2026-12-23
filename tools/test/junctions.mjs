@@ -29,3 +29,28 @@ assert.equal(test(street,[0]),6);
 assert.equal(test(street,bars,13),24);
 assert.equal(test(street,bars,16,'yellow'),0);
 console.log('Junction, crossing, lane dash and colour checks passed');
+
+// Two staggered carriageways with different original stripe phases.
+{
+  const verts=[],tri=[];
+  for(const offset of [0,80,160,240,400,480,560,640]){
+    const n=verts.length/4;
+    for(const [a,b] of [[0,0],[40,0],[40,400],[0,400]])
+      verts.push(100+a+offset,100+b+(offset>=400?120:0),0,12);
+    tri.push(n,n+1,n+2,n,n+2,n+3);
+  }
+  const points=new Uint16Array(verts),idx=new Uint32Array(tri);
+  const c={cls:'mark',tag:'',o:junction,s:[.01],first:0,count:tri.length,far:[[0,tri.length]],b:[...junction,0,junction[0]+10,junction[1]+10,0]};
+  restrictMarkings(points.buffer,idx,[c]);
+  assert.equal(c.count,42);
+  const edges=[];
+  for(let j=0;j<c.count;j+=6){
+    const i=4*idx[j];
+    assert.equal(points[i+1],160);
+    assert.equal(points[i+9],560);
+    assert.equal(points[i+4]-points[i],50);
+    edges.push(points[i]);
+  }
+  edges.sort((a,b)=>a-b);
+  assert.ok(edges.slice(1).every((x,i)=>x-edges[i]===100));
+}

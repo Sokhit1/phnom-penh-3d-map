@@ -242,6 +242,47 @@ function fitCrossing(group,v,index,hidden,x,y){
   }
   for(const [id,X,Y] of updates){v[4*id]=X;v[4*id+1]=Y}
   for(const id of omit)hidden.add(id);
+  return true;
+}
+
+// Fit adjacent halves in one pass so the centre gap follows the same
+// one-metre pitch as the rest of the crossing. Keep median breaks open.
+function fitApproaches(runs,v,index,hidden){
+  const paired=new Set();
+  for(const a of runs){
+    if(paired.has(a))continue;
+    let best=null,gapLimit=6;
+    const {u,w,len,tag,o}=a.bars[0];
+    const across=b=>b.y*u-b.x*w;
+    for(const b of runs){
+      if(a===b||paired.has(b))continue;
+      const q=b.bars[0];
+      if(q.tag!==tag||q.o!==o||Math.abs(q.len-len)>.12||Math.abs(q.u*u+q.w*w)<.998)continue;
+      const dx=b.x-a.x,dy=b.y-a.y;
+      if(Math.abs(dx*u+dy*w)>1.9||Math.hypot(dx,dy)>26)continue;
+      const dir=Math.sign(dy*u-dx*w);
+      const gap=Math.min(...b.bars.map(p=>dir*across(p)))-Math.max(...a.bars.map(p=>dir*across(p)));
+      if(gap>.5&&gap<=gapLimit){best=b;gapLimit=gap}
+    }
+    if(best){
+      paired.add(best);
+      const bars=a.bars.concat(best.bars);
+      const x=bars.reduce((sum,b)=>sum+b.x,0)/bars.length;
+      const y=bars.reduce((sum,b)=>sum+b.y,0)/bars.length;
+      if(gapLimit<=2.1){
+        if(fitCrossing(bars,v,index,hidden,x,y))continue;
+      }else{
+        // Align the ends on either side of a refuge without painting over it.
+        for(const half of [a,best]){
+          const offset=(half.x-x)*u+(half.y-y)*w;
+          fitCrossing(half.bars,v,index,hidden,half.x-offset*u,half.y-offset*w);
+        }
+        continue;
+      }
+      fitCrossing(best.bars,v,index,hidden,best.x,best.y);
+    }
+    fitCrossing(a.bars,v,index,hidden,a.x,a.y);
+  }
 }
 
 // Marking chunks can contain several streets. Work in metres across chunk
@@ -288,7 +329,7 @@ export function restrictMarkings(vertices,index,list){
     }
   }
   // Decide once per crossing so the radius cannot cut off the end bars.
-  const seen=new Set();
+  const seen=new Set(),runs=[];
   for(const bucket of bars.values())for(const start of bucket){
     if(seen.has(start))continue;
     const groupBars=[start];
@@ -309,9 +350,10 @@ export function restrictMarkings(vertices,index,list){
     const x=groupBars.reduce((n,b)=>n+b.x,0)/groupBars.length;
     const y=groupBars.reduce((n,b)=>n+b.y,0)/groupBars.length;
     if(!groupBars.some(b=>Math.hypot(b.x-start.x,b.y-start.y)>.4))continue;
-    if(close(x,y,32))fitCrossing(groupBars,v,index,hidden,x,y);
+    if(close(x,y,32))runs.push({bars:groupBars,x,y});
     else for(const b of groupBars)for(let k=b.j;k<b.j+3;k++)hidden.add(index[k]);
   }
+  fitApproaches(runs,v,index,hidden);
   for(const c of marks){
     let out=c.first;
     for(let i=c.first;i<c.first+c.count;i+=3)if(!remove.has(i)&&!(hidden.has(index[i])&&hidden.has(index[i+1])&&hidden.has(index[i+2]))){
