@@ -247,7 +247,7 @@ function fitCrossing(group,v,index,hidden,x,y){
 
 // Fit adjacent halves in one pass so the centre gap follows the same
 // one-metre pitch as the rest of the crossing. Keep median breaks open.
-function fitApproaches(runs,v,index,hidden){
+function fitApproaches(runs,v,index,hidden,paint){
   const paired=new Set();
   for(const a of runs){
     if(paired.has(a))continue;
@@ -269,7 +269,11 @@ function fitApproaches(runs,v,index,hidden){
       const bars=a.bars.concat(best.bars);
       const x=bars.reduce((sum,b)=>sum+b.x,0)/bars.length;
       const y=bars.reduce((sum,b)=>sum+b.y,0)/bars.length;
-      if(gapLimit<=2.1){
+      // Join an open roadway, but keep painted islands clear of stripes.
+      const island=gapLimit>2.1&&paint.some(([px,py])=>
+        Math.abs((px-x)*u+(py-y)*w)<len/2+.35&&
+        Math.abs((py-y)*u-(px-x)*w)<gapLimit/2);
+      if(!island){
         if(fitCrossing(bars,v,index,hidden,x,y))continue;
       }else{
         // Align the ends on either side of a refuge without painting over it.
@@ -290,7 +294,7 @@ function fitApproaches(runs,v,index,hidden){
 export function restrictMarkings(vertices,index,list){
   const marks=list.filter(c=>c.cls==='mark');
   if(!marks.length)return;
-  const v=new Uint16Array(vertices),hidden=new Set(),remove=new Set(),bars=new Map();
+  const v=new Uint16Array(vertices),hidden=new Set(),remove=new Set(),bars=new Map(),paint=[];
   const nearby=sites.filter(([x,y])=>marks.some(({b})=>x>b[0]-40&&x<b[3]+40&&y>b[1]-40&&y<b[4]+40));
   const close=(x,y,r)=>nearby.some(([a,b])=>(x-a)**2+(y-b)**2<=r*r);
   // Keep whole mapped boxes, even where several nearby roads have boxes.
@@ -306,6 +310,9 @@ export function restrictMarkings(vertices,index,list){
     const point=i=>[o[0]+v[4*i]*s[0],o[1]+v[4*i+1]*s[0]];
     for(let j=first;j<first+count;j+=3){
       const color=v[4*index[j]+3];
+      if(!box&&(color===13||color===15||color===16)&&nearby.length){
+        for(let k=j;k<j+3;k++)paint.push(point(index[k]));
+      }
       if(!box&&color!==12&&color!==14)continue;
       const a=point(index[j]),b=point(index[j+1]),c=point(index[j+2]);
       if(box){
@@ -353,7 +360,7 @@ export function restrictMarkings(vertices,index,list){
     if(close(x,y,32))runs.push({bars:groupBars,x,y});
     else for(const b of groupBars)for(let k=b.j;k<b.j+3;k++)hidden.add(index[k]);
   }
-  fitApproaches(runs,v,index,hidden);
+  fitApproaches(runs,v,index,hidden,paint);
   for(const c of marks){
     let out=c.first;
     for(let i=c.first;i<c.first+c.count;i+=3)if(!remove.has(i)&&!(hidden.has(index[i])&&hidden.has(index[i+1])&&hidden.has(index[i+2]))){
