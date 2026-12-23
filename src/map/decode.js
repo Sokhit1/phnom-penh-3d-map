@@ -1,3 +1,4 @@
+import {detailJunction} from "./detailJunction.js";
 import {roadBuildings} from './roadBuildings.js';
 import {accessReady,removeAccess} from './access.js';
 import {cleanup} from './cleanup.js';
@@ -30,7 +31,7 @@ export function chunks(f){
     list.push({cls:c.c,tag:c.t,key:c.k,o:c.o,s:c.s,b:c.b,x:c.x||0,plan:c.plan||0,first:full[0],count:c.m,far});v+=c.n;
   }
   restrictMarkings(vert.buffer,index,list);
-  return removeAccess(cleanup(trimLoops(fillets(trimDrives({vert:vert.buffer,index,list})))));
+  return detailJunction(removeAccess(cleanup(trimLoops(fillets(trimDrives({vert:vert.buffer,index,list}))))));
 }
 
 /** A number that belongs to one building for ever: the same building always gets the same look. */

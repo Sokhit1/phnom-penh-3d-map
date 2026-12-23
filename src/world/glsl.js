@@ -52,7 +52,6 @@ vec4 nz(vec2 u){return texture(uNoise,u);}
 vec3 ground(int m,vec3 col,vec3 p,vec3 w,float dist,inout vec3 N,inout float gloss){
  float near=DETAIL*(1.-smoothstep(25.,140.,dist)),mid=DETAIL*(1.-smoothstep(200.,1500.,dist));vec4 a=nz(w.xy*.0117),b=nz(w.xy*.19),big=nz(w.xy*.0013+.31);
  if(m==1){float v=.066+.020*(a.g-.5)*mid*2.+.016*(big.g-.5)*mid*2.;v*=1.+near*(.55*(nz(w.xy*.9).r-.5)+.25*(b.r-.5));
-  vec2 q=floor(w.xy/vec2(5.3,3.1));float h=hash(q);vec2 f=abs(fract(w.xy/vec2(5.3,3.1))-.5);if(h>.955)v*=1.-.22*mid*step(max(f.x,f.y),.43);
   v*=1.-.35*near*smoothstep(.60,.66,a.b)*smoothstep(.45,.6,b.g);gloss=.10+.25*smoothstep(.55,.8,a.g);N=normalize(N+vec3(nz(w.xy*.7).ba-.5,0.)*.16*near);return vec3(v,v*1.015,v*1.05);}
  // Staggered concrete pavers, with mortar and a sun-facing bevel at close range.
  if(m==2){
