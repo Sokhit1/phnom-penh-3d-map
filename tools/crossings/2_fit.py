@@ -46,7 +46,10 @@ print('signs',len(S),'with zebra',len(have),'without',len(miss))
 def road(p,r=36):
     c=RT.query(p,'dwithin',r);return sh.union_all(RP[c],grid_size=.01).buffer(.05) if len(c) else sh.Polygon()
 def zroad(p):
-    c=RT.query(p,'dwithin',.3);return float(np.median(R[c][:,:,2].max(1))) if len(c) else None
+    # Top road surface, but not a bridge above it.
+    c=RT.query(p,'dwithin',.3)
+    if not len(c):return None
+    v=R[c][:,:,2].max(1);return float(v[v<v.min()+1.5].max())
 def span(A,p,a,reach=26):
     n=np.array([-math.sin(a),math.cos(a)]);g=[x for x in sh.get_parts(sh.LineString([p-n*reach,p+n*reach]).intersection(A)) if x.geom_type=='LineString' and x.length>2.5]
     return [sorted([(np.array(q)-p)@n for q in (x.coords[0],x.coords[-1])]) for x in g]
@@ -98,6 +101,6 @@ for q in new:
         c=c+u*o;moved+=1;r=rect(c,a,L)
     while n>2 and off(r)>.8:n-=1;L=n-.5;r=rect(c,a,L)
     if off(r)>.8:bad+=1;print('off road',c.round(),round(off(r),1));continue
-    z=q['zm'] or q['z']+.02;rows.append([round(float(c[0]),2),round(float(c[1]),2),round(math.cos(a),4),round(math.sin(a),4),n,round(z,3)])
+    z=q['zm'] or q['z']+.025;rows.append([round(float(c[0]),2),round(float(c[1]),2),round(math.cos(a),4),round(math.sin(a),4),n,round(z,3)])
 rows.sort();print(len(rows),'moved',moved,'dropped',drop,'off',bad)
 open('src/map/crossings.js','w').write('// Zebras at crosswalk signs that had none: centre, traffic direction, stripe count and surface height, in local metres.\n// Fitted from kerb to kerb at the crossing beside each sign. Signs whose road is not in the model are left out.\nexport const crossings=[\n'+',\n'.join('['+','.join(f'{v:g}' if abs(v)<1 or isinstance(v,int) else f'{v:.2f}'.rstrip('0').rstrip('.') for v in r)+']' for r in rows)+'\n];\n')
