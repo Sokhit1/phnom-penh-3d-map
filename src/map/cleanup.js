@@ -1,3 +1,4 @@
+import {crossings} from './crossings.js';
 // Signed crossings with a clear road-width span, in local metres.
 // Centre, traffic direction, stripe count and surface height.
 const rows=
@@ -7,7 +8,7 @@ const planned=(x,y)=>x>130&&x<1290&&y>-1500&&y<-600;
 function addRows(tile){
   const cell=tile.list.find(c=>c.cls==='mark'&&!c.plan)?.key.split(',').slice(0,2).join(',');
   if(!cell)return;
-  const local=rows.filter(([x,y])=>!planned(x,y)&&cell===Math.floor((x+700)/800)+','+Math.floor((y+370)/800));
+  const local=rows.concat(crossings).filter(([x,y])=>!planned(x,y)&&cell===Math.floor((x+700)/800)+','+Math.floor((y+370)/800));
   if(!local.length)return;
   const src=new Uint16Array(tile.vert),v=[],idx=[];
   for(const [x,y,u,w,n,z] of local){
