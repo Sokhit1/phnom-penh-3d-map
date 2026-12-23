@@ -291,6 +291,38 @@ function fitApproaches(runs,v,index,hidden,paint){
   }
 }
 
+// Street 182 × 161. The source mask covers just the NE carriageway node.
+// Estimated outline in local metres, inset from the four corrected crossings.
+function fitStreet182(c,v,index){
+  const {first,count,o,s}=c;
+  const ids=[...new Set(index.subarray(first,first+count))];
+  if(ids.length<20||count<42)return;
+  const outer=[[-880,-416.8],[-862,-419.1],[-862,-403.5],[-880,-401.2]];
+  const inner=[[-879.8,-416.62],[-862.2,-418.87],[-862.2,-403.68],[-879.8,-401.43]];
+  const points=[...outer,...outer,...inner];
+  const faces=[[0,1,2,3]];
+  for(let i=0;i<4;i++){
+    const j=(i+1)%4;
+    faces.push([4+i,4+j,8+j,8+i]);
+  }
+  for(let i=0;i<2;i++){
+    const [x,y]=inner[i],[X,Y]=inner[i+2],n=points.length;
+    const scale=.08/Math.hypot(X-x,Y-y),a=(y-Y)*scale,b=(X-x)*scale;
+    points.push([x-a,y-b],[X-a,Y-b],[X+a,Y+b],[x+a,y+b]);
+    faces.push([n,n+1,n+2,n+3]);
+  }
+  c.o=[-880.7,-419.1,o[2]];
+  c.b=[-880.7,-419.1,c.b[2],-862.7,-401.2,c.b[5]];
+  points.forEach(([x,y],i)=>v.set([Math.round((x-.7-c.o[0])/s[0]),Math.round((y-c.o[1])/s[0]),
+    Math.round((i<4?.001:.006)/s[1]),i<4?2:16],4*ids[i]));
+  let j=first;
+  for(const [a,b,d,e] of faces){
+    index.set([ids[a],ids[b],ids[d],ids[a],ids[d],ids[e]],j);
+    j+=6;
+  }
+  c.count=c.far[0][1]=j-first;
+}
+
 // Marking chunks can contain several streets. Work in metres across chunk
 // boundaries, then compact only their draw ranges, preserving all other layers.
 export function restrictMarkings(vertices,index,list){
@@ -370,5 +402,7 @@ export function restrictMarkings(vertices,index,list){
       out+=3;
     }
     c.count=out-c.first;c.far[0][1]=c.count;
+    if(c.tag==='yellow'&&c.key==='-1,-1,3,3'&&c.count===84&&
+       Math.abs(c.o[0]+880.543)<.01&&Math.abs(c.o[1]+419.988)<.01)fitStreet182(c,v,index);
   }
 }
