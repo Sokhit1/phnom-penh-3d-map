@@ -1,3 +1,4 @@
+import {roadBuildings} from './roadBuildings.js';
 import {accessReady,removeAccess} from './access.js';
 import {cleanup} from './cleanup.js';
 import {fillets} from './fillets.js';
@@ -40,9 +41,9 @@ const BIG=120*1024*2,TALL=1500; // roof area 120 m2 (in 1/32 m units, doubled) a
 /** True where a Blender model replaces this simple building (index.json, hide: [[x,y,radius]]) */
 const hidden=(hide,c,xs,ys,n)=>{let x=0,y=0;for(let i=0;i<n;i++){x+=xs[i];y+=ys[i]}x=x/n/32+c.x;y=y/n/32+c.y;return hide.some(h=>Math.hypot(x-h[0],y-h[1])<h[2])};
 /** Every building of one cell as plain outlines in metres, for the detailed facades and for walking */
-export function outlines(f,i){const c=f.head.cells[i],nv=joined(f,c.nv),nt=joined(f,c.nt),z=joined(f,c.z),k=bytesOf(f,c.k),dx=joined(f,c.dx),dy=joined(f,c.dy),t=joined(f,c.t),e=typed(f,c.e,Int16Array),o=typed(f,c.o,Int16Array),list=[];let p=0,q=0,x=0,y=0;
+export function outlines(f,i){const c=f.head.cells[i],blocked=roadBuildings(c),nv=joined(f,c.nv),nt=joined(f,c.nt),z=joined(f,c.z),k=bytesOf(f,c.k),dx=joined(f,c.dx),dy=joined(f,c.dy),t=joined(f,c.t),e=typed(f,c.e,Int16Array),o=typed(f,c.o,Int16Array),list=[];let p=0,q=0,x=0,y=0;
   for(let b=0;b<nv.length;b++){const n=nv[b],m=nt[b]*3,xs=[],ys=[];for(let j=0;j<n;j++,p++){x=x+(dx[p]>>1^-(dx[p]&1))<<16>>16;y=y+(dy[p]>>1^-(dy[p]&1))<<16>>16;xs[j]=x/32;ys[j]=y/32}
-    const T=Array.from(t.subarray(q,q+m));q+=m;if(f.hide?.length&&hidden(f.hide,c,xs.map(v=>v*32),ys.map(v=>v*32),n))continue;let area=0;for(let j=0;j<m;j+=3)area+=Math.abs((xs[T[j+1]]-xs[T[j]])*(ys[T[j+2]]-ys[T[j]])-(xs[T[j+2]]-xs[T[j]])*(ys[T[j+1]]-ys[T[j]]))/2;
+    const T=Array.from(t.subarray(q,q+m));q+=m;if(blocked?.has(b))continue;if(f.hide?.length&&hidden(f.hide,c,xs.map(v=>v*32),ys.map(v=>v*32),n))continue;let area=0;for(let j=0;j<m;j+=3)area+=Math.abs((xs[T[j+1]]-xs[T[j]])*(ys[T[j+2]]-ys[T[j]])-(xs[T[j+2]]-xs[T[j]])*(ys[T[j+1]]-ys[T[j]]))/2;
     const n2=new Map();for(let j=0;j<m;j++){const a=T[j],d=T[j%3===2?j-2:j+1],id=a<d?a*65536+d:d*65536+a,w=n2.get(id);if(w)w[3]++;else n2.set(id,[a,d,T[j-j%3+(j+2)%3],1])}
     list.push({b,xs,ys,t:T,h:z[b]/100,roof:k[b]&15,wall:k[b]>>4,area,seed:seedOf(c,b),edges:[...n2.values()].filter(w=>w[3]&1)})}
   return {c,list,extra:e,odd:o}}
@@ -53,12 +54,12 @@ export function houses(f){
     let V=0,T=0;for(let b=0;b<nv.length;b++){V+=nv[b]*(k[b]>>4?3:1);T+=nt[b]}
     const vert=new Int16Array(4*(V+e.length/6*4+o.length/4)),g=[[],[],[],[]];let v=0,p=0,q=0,x=0,y=0;
     const put=(a,b,c,d)=>{vert[4*v]=a;vert[4*v+1]=b;vert[4*v+2]=c;vert[4*v+3]=d;return v++};
-    const xs=[],ys=[],hide=f.hide||[];
+    const xs=[],ys=[],hide=f.hide||[],blocked=roadBuildings(c);
     for(let b=0;b<nv.length;b++){
       const n=nv[b],m=nt[b]*3,h=z[b],v0=v,sd=seedOf(c,b);let rk=k[b]&15,wk=k[b]>>4,area=0;
       for(let i=0;i<n;i++,p++){x=x+(dx[p]>>1^-(dx[p]&1))<<16>>16;y=y+(dy[p]>>1^-(dy[p]&1))<<16>>16;xs[i]=x;ys[i]=y}
       for(let i=0;i<m;i+=3){const a=t[q+i],c=t[q+i+1],d=t[q+i+2];area+=Math.abs((xs[c]-xs[a])*(ys[d]-ys[a])-(xs[d]-xs[a])*(ys[c]-ys[a]))}
-      if(hide.length&&hidden(hide,c,xs,ys,n)){q+=m;continue}
+      if(blocked?.has(b)||(hide.length&&hidden(hide,c,xs,ys,n))){q+=m;continue}
       const look=styleOf(area/2048,h/100,sd)<<4|(sd&255)<<7;rk|=look;if(wk)wk|=look;for(let i=0;i<n;i++)put(xs[i],ys[i],h,rk);
       const roof=g[area>BIG||h>TALL?1:0];for(let i=0;i<m;i++)roof.push(v0+t[q+i]);
       if(wk){
