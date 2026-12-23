@@ -262,7 +262,9 @@ function fitApproaches(runs,v,index,hidden,paint){
       if(Math.abs(dx*u+dy*w)>1.9||Math.hypot(dx,dy)>26)continue;
       const dir=Math.sign(dy*u-dx*w);
       const gap=Math.min(...b.bars.map(p=>dir*across(p)))-Math.max(...a.bars.map(p=>dir*across(p)));
-      if(gap>.5&&gap<=gapLimit){best=b;gapLimit=gap}
+      // Staggered runs can overlap when projected onto the walking direction.
+      // Require separated centres to avoid merging coincident paint layers.
+      if(gap> -1.5&&gap<=gapLimit&&Math.abs(across(b)-across(a))>3){best=b;gapLimit=gap}
     }
     if(best){
       paired.add(best);
