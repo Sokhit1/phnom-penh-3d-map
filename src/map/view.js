@@ -12,7 +12,7 @@ function fine(d,max=1000){const pos=[],col=[];let ground=0;const cut=(a,b,c,k)=>
 export class MapView extends Motion{
   constructor(canvas,base,quality='auto'){super();this.canvas=canvas;this.base=base;this.cam=new Camera();this.is3D=true;
     this.opt={buildings:true,shadows:true,paint:true,yellow:true,medians:true,mappedOnly:false,vrOn:true,vrMarks:true,vrInfra:true,vrEst:true,night:false,
-      real:true,details:true,materials:true,plants:true,plantsEst:true,lamps:true,water:true,reflect:true,fog:true,bloom:true};
+      real:true,details:true,materials:true,trees:false,plants:true,plantsEst:true,lamps:true,water:true,reflect:true,fog:true,bloom:true};
     this.choice=quality;this.tier=quality==='auto'?deviceTier():quality;this.q=LEVELS[this.tier];this.scale=1;this.env={...DAY};this.sets=[];this.fps=0;
     this.r=new Renderer(canvas,{antialias:this.q.aa});this.resize();this.reach=1;
     this.cams=new Cameras(this);this.modules=new Modules(this);try{this.world=new World(this)}catch(e){console.warn('The realistic view is not available:',e.message);this.opt.real=false}

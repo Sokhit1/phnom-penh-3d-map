@@ -82,7 +82,7 @@ export class World{
   /** Plants and street objects of an area. seen(box) returns a distance, or -1 */
   things(seen,shadow){const v=this.v,o=v.opt,k=v.q.plants||0,gl=this.r.gl,E=v.cam.eye;if(!k)return;
     for(const z of this.zones){if(!z.rows||z.d<0&&!shadow)continue;z.sets.forEach((s,si)=>{
-        const green=s.group!=='props';if(green?!o.plants:!(LAMPS.has(s.kind)?o.lamps:o.details))return;if(shadow&&(s.kind==='tuft'||s.kind==='drain'||s.kind==='cover'))return;
+        const green=s.group!=='props';if(s.group==='trees'?!o.trees:green?!o.plants:!(LAMPS.has(s.kind)?o.lamps:o.details))return;if(shadow&&(s.kind==='tuft'||s.kind==='drain'||s.kind==='cover'))return;
         const [d0,d1,reach]=(s.group==='trees'?[110,420,2600]:s.kind==='tuft'?[16,42,42]:s.group==='plants'?[30,95,300]:LAMPS.has(s.kind)?[60,260,900]:[28,70,s.kind==='bollard'?160:120]).map(d=>d*k/this.lens),tall=s.group==='trees'?14:9;
         for(const [first,n,b,real] of s.cells){const d=seen([b[0]-6,b[1]-6,0,b[2]+6,b[3]+6,tall]);if(d<0||d>reach)continue;const count=green&&!o.plantsEst?real:n;if(!count)continue;
           const far=Math.hypot(Math.max(Math.abs(E[0]-b[0]),Math.abs(E[0]-b[2]))+4,Math.max(Math.abs(E[1]-b[1]),Math.abs(E[1]-b[3]))+4,Math.max(E[2],tall)),bands=shadow?[[d<d0?1:2,0,0]]:[[0,0,d0],[1,d0,d1],[2,d1,reach]].filter(([,a,e])=>d<e&&far>=a);
@@ -113,7 +113,7 @@ export class World{
     const R=Math.min(q.shadowMap,60*2**(Math.ceil(Math.log2(want/60)*2)/2)),st=R*.16,x=Math.round(c[0]/st)*st,y=Math.round(c[1]/st)*st,s=this.li.dir,l=Math.hypot(s[0],s[1]),r=l>1e-4?[-s[1]/l,s[0]/l,0]:[1,0,0],u=[s[1]*r[2]-s[2]*r[1],s[2]*r[0]-s[0]*r[2],s[0]*r[1]-s[1]*r[0]];
     const put=p=>{e.set([p.x-cam.eye[0],p.y-cam.eye[1],-cam.eye[2],1/p.R],36);e.set([...p.r,1],40);e.set([...p.u,0],44)};
     let ver=0;for(const t of this.v.tiles.tiles.values())if(t.state===3&&(t.set==='h'||t.set==='d'))ver+=t.size;for(const n of this.near.values())if(n.state===3)ver+=n.x*7+n.y+1e6;
-    const key=[x,y,R,...s.map(v=>v.toFixed(3)),ver,o.buildings,o.plants,o.plantsEst,o.details,o.lamps,o.paint,o.medians,o.vrOn,o.vrInfra,this.zones.map(z=>!!z.rows)].join();if(key===this.shKey){put(this.shNow);return}
+    const key=[x,y,R,...s.map(v=>v.toFixed(3)),ver,o.buildings,o.trees,o.plants,o.plantsEst,o.details,o.lamps,o.paint,o.medians,o.vrOn,o.vrInfra,this.zones.map(z=>!!z.rows)].join();if(key===this.shKey){put(this.shNow);return}
     // while the map moves, an older picture stays in use for a moment
     const now=performance.now();if(this.shNow&&this.v.moving&&now-this.shAt<120){put(this.shNow);this.v.draw();return}
     this.shKey=key;this.shAt=now;put(this.shNow={x,y,R,r,u});this.push();this.hold(2,null);gl.bindFramebuffer(gl.FRAMEBUFFER,this.shBuf);gl.viewport(0,0,S,S);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,3);this.set=this.D;this.cur=this.vao=null;
@@ -146,5 +146,5 @@ export class World{
     this.hold(0,b.full);gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,W,H);gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(this.r.empty);this.vao=null;pass(this.post.bright,b.a,b.full,1/W,1/H);
     for(let i=1;i<3;i++){pass(this.post.blur,b.b,b.a.t,i/w,0);pass(this.post.blur,b.a,b.b.t,0,i/h)}gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);pass(this.post.add,null,b.a.t,.62*this.li.night,0);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);this.cur=null}
   /** Moving water and wind keep the picture running while they can be seen */
-  get alive(){const o=this.v.opt,c=this.v.cam;return !document.hidden&&(this.river||o.plants&&this.zones.some(z=>z.rows&&z.d>=0&&z.d*c.mpp<.3))}
+  get alive(){const o=this.v.opt,c=this.v.cam;return !document.hidden&&(this.river||(o.plants||o.trees)&&this.zones.some(z=>z.rows&&z.d>=0&&z.d*c.mpp<.3))}
 }
