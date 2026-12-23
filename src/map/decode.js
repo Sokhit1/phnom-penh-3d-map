@@ -1,11 +1,11 @@
-import {removeAccess} from './access.js';
+import {accessReady,removeAccess} from './access.js';
 import {cleanup} from './cleanup.js';
 import {fillets} from './fillets.js';
 import {trimDrives,trimLoops} from './drives.js';
 import {restrictMarkings} from './junctions.js';
 // Turns a downloaded .bin tile into vertex and index buffers. Runs in the web worker and in the data checks.
 import {MeshoptDecoder} from '../vendor/meshopt_decoder.js';
-export const ready=MeshoptDecoder.ready;
+export const ready=Promise.all([MeshoptDecoder.ready,accessReady]);
 
 export async function unpack(bytes){
   const raw=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
