@@ -13,13 +13,18 @@ function test(at,offsets,color=12,tag=''){
     indices.push(n,n+1,n+2,n,n+2,n+3);
   }
   const c={cls:'mark',tag,o:at,s:[.01],first:0,count:indices.length,far:[[0,indices.length]],b:[...at,0,at[0]+10,at[1]+5,0]};
-  restrictMarkings(new Uint16Array(v).buffer,new Uint32Array(indices),[c]);
+  const points=new Uint16Array(v),idx=new Uint32Array(indices);
+  restrictMarkings(points.buffer,idx,[c]);
+  if(at===junction){
+    const edges=Array.from({length:c.count/6},(_,i)=>[points[4*idx[i*6]],points[4*idx[i*6+1]]]).sort((a,b)=>a[0]-b[0]);
+    edges.forEach(([left,right],i)=>{assert.equal(right-left,50);if(i)assert.equal(left-edges[i-1][1],50)});
+  }
   assert.equal(c.count,c.far[0][1]);
   return c.count;
 }
 const street=[-21000,-17000],junction=[x-8700,y-1170],bars=[0,80,160,240];
 assert.equal(test(street,bars),0);
-assert.equal(test(junction,bars),24);
+assert.equal(test(junction,bars),18);
 assert.equal(test(street,[0]),6);
 assert.equal(test(street,bars,13),24);
 assert.equal(test(street,bars,16,'yellow'),0);

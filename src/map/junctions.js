@@ -182,12 +182,74 @@ const sites=[
 ];
 export const junctionIds=new Set(sites.map(s=>s[2]));
 
+// A bar can have a top, bottom and vertical faces. Transform its vertices
+// together so a deleted stripe cannot leave thin vertical edges behind.
+function fitCrossing(group,v,index,hidden,x,y){
+  const {o,s}=group[0];
+  if(group.some(a=>a.o!==o))return;
+  let u=0,w=0;
+  for(const a of group){
+    const sign=a.u*group[0].u+a.w*group[0].w<0?-1:1;
+    u+=sign*a.u;w+=sign*a.w;
+  }
+  const norm=Math.hypot(u,w);
+  if(norm<.99*group.length)return;
+  u/=norm;w/=norm;
+  const sourceU=u,sourceW=w;
+  const rows=[];
+  for(const a of group){
+    const t=(a.y-y)*u-(a.x-x)*w;
+    let row=rows.find(r=>Math.abs(r.t-t)<.08);
+    if(!row){row={t,center:a,ids:new Set()};rows.push(row)}
+    for(let k=a.j;k<a.j+3;k++)row.ids.add(index[k]);
+  }
+  if(rows.length<3||rows.some(r=>r.ids.size<4))return;
+  rows.sort((a,b)=>a.t-b.t);
+  const span=rows.at(-1).t-rows[0].t;
+  if(span/(rows.length-1)<.55)return;
+  // Use 0.5 m paint and equal gaps, keeping the run inside the source span.
+  const count=Math.min(rows.length,1+Math.floor(span+.04));
+  const length=group.reduce((sum,a)=>sum+a.len,0)/group.length;
+  // At the divided junction near 11.55572,104.92058 each carriageway
+  // was fitted independently. Use a common line on each of its four arms.
+  const dx=x+189,dy=y+1114;
+  if(Math.hypot(dx,dy)<20&&Math.abs(length-4)<.1){
+    const horizontal=Math.abs(u)>.9;
+    const angle=horizontal ? .031 : Math.PI/2+.146;
+    const sign=Math.sign(u*Math.cos(angle)+w*Math.sin(angle))||1;
+    u=sign*Math.cos(angle);w=sign*Math.sin(angle);
+    const shift=horizontal?((dx>0?-173.5:-201.7)-x-dy*Math.tan(angle))*Math.cos(angle):
+      ((dy>0?-1099:-1129.7)-y+dx*Math.tan(.146))*Math.sin(angle);
+    if(Math.abs(shift)>1.4)return;
+    x+=shift*u*sign;y+=shift*w*sign;
+  }
+  const updates=[],omit=[],used=new Set();
+  for(let i=0;i<rows.length;i++){
+    const row=rows[i],t=i-(count-1)/2;
+    for(const id of row.ids){
+      if(used.has(id))return;
+      used.add(id);
+      if(i>=count){omit.push(id);continue}
+      const px=v[4*id]*s[0]+o[0],py=v[4*id+1]*s[0]+o[1];
+      const a=row.center;
+      const along=Math.sign((px-a.x)*sourceU+(py-a.y)*sourceW)*length/2;
+      const across=t+Math.sign((py-a.y)*sourceU-(px-a.x)*sourceW)*.25;
+      const X=Math.round((x+along*u-across*w-o[0])/s[0]);
+      const Y=Math.round((y+along*w+across*u-o[1])/s[0]);
+      if(!Number.isFinite(X+Y)||Math.min(X,Y)<0||Math.max(X,Y)>65535)return;
+      updates.push([id,X,Y]);
+    }
+  }
+  for(const [id,X,Y] of updates){v[4*id]=X;v[4*id+1]=Y}
+  for(const id of omit)hidden.add(id);
+}
+
 // Marking chunks can contain several streets. Work in metres across chunk
 // boundaries, then compact only their draw ranges, preserving all other layers.
 export function restrictMarkings(vertices,index,list){
   const marks=list.filter(c=>c.cls==='mark');
   if(!marks.length)return;
-  const v=new Uint16Array(vertices),remove=new Set(),bars=new Map();
+  const v=new Uint16Array(vertices),hidden=new Set(),remove=new Set(),bars=new Map();
   const nearby=sites.filter(([x,y])=>marks.some(({b})=>x>b[0]-40&&x<b[3]+40&&y>b[1]-40&&y<b[4]+40));
   const close=(x,y,r)=>nearby.some(([a,b])=>(x-a)**2+(y-b)**2<=r*r);
   // Keep whole mapped boxes, even where several nearby roads have boxes.
@@ -222,7 +284,7 @@ export function restrictMarkings(vertices,index,list){
       if(Math.abs(diag-short-len*len)>.12)continue;
       const key=Math.floor(x)+','+Math.floor(y);
       if(!bars.has(key))bars.set(key,[]);
-      bars.get(key).push({x,y,j,len,u:(end[0]-r[0])/len,w:(end[1]-r[1])/len});
+      bars.get(key).push({x,y,j,o,s,tag,len,u:(end[0]-r[0])/len,w:(end[1]-r[1])/len});
     }
   }
   // Decide once per crossing so the radius cannot cut off the end bars.
@@ -237,7 +299,7 @@ export function restrictMarkings(vertices,index,list){
         if(!group)continue;
         for(const b of group){
           const dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy;
-          if(!seen.has(b)&&d<=1.44&&Math.abs(dx*a.u+dy*a.w)<.15&&
+          if(a.tag===b.tag&&!seen.has(b)&&d<=1.44&&Math.abs(dx*a.u+dy*a.w)<.15&&
              Math.abs(a.len-b.len)<.18&&Math.abs(a.u*b.u+a.w*b.w)>.995){
             seen.add(b);groupBars.push(b);
           }
@@ -246,12 +308,13 @@ export function restrictMarkings(vertices,index,list){
     }
     const x=groupBars.reduce((n,b)=>n+b.x,0)/groupBars.length;
     const y=groupBars.reduce((n,b)=>n+b.y,0)/groupBars.length;
-    if(!close(x,y,32)&&groupBars.some(b=>Math.hypot(b.x-start.x,b.y-start.y)>.4))
-      for(const b of groupBars)remove.add(b.j);
+    if(!groupBars.some(b=>Math.hypot(b.x-start.x,b.y-start.y)>.4))continue;
+    if(close(x,y,32))fitCrossing(groupBars,v,index,hidden,x,y);
+    else for(const b of groupBars)for(let k=b.j;k<b.j+3;k++)hidden.add(index[k]);
   }
   for(const c of marks){
     let out=c.first;
-    for(let i=c.first;i<c.first+c.count;i+=3)if(!remove.has(i)){
+    for(let i=c.first;i<c.first+c.count;i+=3)if(!remove.has(i)&&!(hidden.has(index[i])&&hidden.has(index[i+1])&&hidden.has(index[i+2]))){
       if(out!==i)index.copyWithin(out,i,i+3);
       out+=3;
     }
