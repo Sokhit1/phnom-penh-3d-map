@@ -1,0 +1,41 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self)
+/data/*
+  Cache-Control: public, max-age=0, must-revalidate
+/data/g/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/data/h/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/data/d/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/data/x/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/data/o/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/data/2d/0/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/data/2d/1/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/data/2d/2/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/data/base.bin
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/data/landmarks.bin
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/data/instances.bin
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable

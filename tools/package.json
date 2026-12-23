@@ -1,0 +1,16 @@
+{
+  "name": "cambodia-3d-map-tools",
+  "private": true,
+  "type": "module",
+  "description": "Build and test tools for Cambodia 3D Map. The website itself has no build step.",
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.0.0",
+    "@fontsource-variable/noto-sans-khmer": "^5.0.0",
+    "meshoptimizer": "^1.3.0",
+    "playwright": "^1.55.0"
+  },
+  "scripts": {
+    "serve": "node test/serve.mjs 8080",
+    "test": "node test/ui.mjs desktop && node test/ui.mjs phone && node test/ui.mjs flat && node test/trouble.mjs"
+  }
+}
