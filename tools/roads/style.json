@@ -14,5 +14,11 @@
   "stopW": 0.4, "stopGap": 1.2, "arrowL": 5, "arrowAt": 8, "arrowAgain": 38,
   "lane": 3.5, "minLane": 3.15, "maxLanes": 5, "plainBelow": 5.6, "kerb": 0.45, "edgeAt": 0.23,
   "boxEdge": 0.2, "boxLine": 0.2, "boxGrid": 2.5, "boxZebra": 0.7, "boxKerb": 0.6,
-  "solidLights": 30, "solidStop": 15
+  "solidLights": 30, "solidStop": 15,
+  "lights": {
+    "about": "Traffic lights, in metres. Lamp sizes, clear heights and places: JICA preparatory survey for the Phnom Penh traffic lights, 2015, report 12184925, section 3-2-2(5). Arm length and pole thickness are estimates.",
+    "mastLamp": 0.3, "postLamp": 0.2, "mastClear": 5.5, "postClear": 2.8,
+    "arm": 6, "walkAt": 2.2, "fromEdge": 0.6, "pastCorner": 3, "reach": 48,
+    "colors": {"pole": 177, "box": 178, "red": 179, "amber": 180, "green": 181}
+  }
 }

@@ -92,7 +92,7 @@ def arc(p,q,w,T,m=8):
 slab=np.fromfile(W+'slab.f32','f4').reshape(-1,3,3).astype(float);slab=slab[near(slab)]
 if len(slab):draw(slab[:,:,:2],16)
 draw(P[np.isin(info[:,2],(12,14))&~zeb[comp]][:,:,:2],32)
-cuts=[];fills=[];corners=[];WS=np.arange(0,30.01,RES);bends=collections.Counter()
+halts=[];cuts=[];fills=[];corners=[];WS=np.arange(0,30.01,RES);bends=collections.Counter()
 r2=road[:,:,:2];w_=abs((r2[:,1,0]-r2[:,0,0])*(r2[:,2,1]-r2[:,0,1])-(r2[:,1,1]-r2[:,0,1])*(r2[:,2,0]-r2[:,0,0]))>1e-3;tp=sh.polygons(r2[w_][:,[0,1,2,0]]);TT=sh.STRtree(tp);tz=road[w_][:,:,2].max(1)
 def reach(p,n_):
     """exact distance from p to the road edge along n_"""
@@ -497,7 +497,7 @@ for ci,c in enumerate(C):
             if one:o0,o1=Mx+H-kb,Mx-H+kb
             else:o0,o1=Mx-d*.25,Mx-d*(H-kb)
             if stop and abs(o1-o0)>1.8:
-                q0=P2(np.array([e+bs*o0]),np.array([o0]))[0];q1=P2(np.array([e+bs*o1]),np.array([o1]))[0];seg.append((S['white'],1,1,q0,q1,S['stopW'],'stop'))
+                q0=P2(np.array([e+bs*o0]),np.array([o0]))[0];q1=P2(np.array([e+bs*o1]),np.array([o1]))[0];seg.append((S['white'],1,1,q0,q1,S['stopW'],'stop'));halts.append([*q0.tolist(),*q1.tolist(),int(stop)])
             if stop and bl>=20 and not (x1 if d>0 else x0)[2].get('zebra'):
                 for dist in [S['arrowAt']]+([S['arrowAgain']] if stop==2 and bl>90 else []):
                     for j,t in enumerate(lanes_t(ne,ways(c,x1 if d>0 else x0,d>0))):
@@ -586,6 +586,7 @@ for col_,p_ in fix:
     if p_[0][2] is None:h=ground(np.array([v[:2] for v in p_])).max();p_=[(v[0],v[1],h+.03) for v in p_]
     a2=sum(p_[i][0]*p_[(i+1)%4][1]-p_[(i+1)%4][0]*p_[i][1] for i in range(4));p_=p_ if a2>=0 else p_[::-1];res.append([col_,[[round(float(v),3) for v in v_] for v_ in p_]])
 log(dict(stat))
+json.dump(halts,open(W+f'stops-{NAME}.json','w')) # stop lines, from the middle of the road to the kerb; 2: at traffic lights. Used by 5_lights.py
 gone=np.zeros(len(paint),np.uint8);gone[pid[cand]]=1
 if wipe:
     e_=np.where((info[:,2]<16)&~zeb[comp]&~vr&(info[:,4]==0))[0];gone[pid[e_[np.unique(sh.STRtree(sh.make_valid(sh.polygons(np.array(wipe)))).query(sh.points(mc[e_]),'intersects')[0])]]]=1

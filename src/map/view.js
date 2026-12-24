@@ -24,15 +24,15 @@ export class MapView extends Motion{
     const res=await fetch(this.base+'index.json');if(!res.ok)throw Error('HTTP '+res.status);this.index=await res.json();this.r.palette(this.index.palette,this.index.mat);
     this.tiles=new Tiles(this.base,this.index,this.r,k=>{this.emit('load',k);if(k!=='bytes')this.draw()});
     const first=this.common();this.draw();await first;this.draw()}
-  /** Files used everywhere: far ground, distant landmarks, signs and medians */
+  /** Files used everywhere: far ground, distant landmarks, signs, traffic lights and medians */
   async common(){const T=this.tiles,one=(id,kind)=>T.file(id,kind);
     const b=one('base.bin','base').then(d=>{const g=fine(d);this.ground=this.r.floats(g.pos,g.col);this.ground.n=g.n;this.ground.g=g.ground;this.draw()});
     const l=one('landmarks.bin','chunks').then(d=>{this.far=this.r.mesh('tile',d.vert,d.index);this.far.list=d.list;for(const c of d.list){const [i,j]=c.key.split(',');c.cell='d/'+i+'_'+j}this.draw()});
     const s=one('instances.bin','instances').then(list=>{this.sets=list.map(s=>this.group(s));this.draw()});
     await b;await Promise.all([l,s])}
   group(s){const rows=Array.from({length:s.count},(_,i)=>{const o=9*i,x=s.inst[o],y=s.inst[o+1];return {i,k:Math.floor(x/800)+','+Math.floor(y/800),x,y,f:s.flag[i]}}).sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:a.f-b.f),data=new Float32Array(9*s.count),cells=[];
-    rows.forEach((r,n)=>{let c=cells[cells.length-1];if(!c||c.k!==r.k)cells.push(c={k:r.k,x:Math.floor(r.x/800)*800,y:Math.floor(r.y/800)*800,first:n,n:0,plain:0,b:[1e9,1e9,0,-1e9,-1e9,6]});c.n++;if(!r.f)c.plain++;
-      c.b[0]=Math.min(c.b[0],r.x-4);c.b[1]=Math.min(c.b[1],r.y-4);c.b[3]=Math.max(c.b[3],r.x+4);c.b[4]=Math.max(c.b[4],r.y+4);
+    rows.forEach((r,n)=>{let c=cells[cells.length-1];if(!c||c.k!==r.k)cells.push(c={k:r.k,x:Math.floor(r.x/800)*800,y:Math.floor(r.y/800)*800,first:n,n:0,plain:0,b:[1e9,1e9,0,-1e9,-1e9,7]});c.n++;if(!r.f)c.plain++;
+      c.b[0]=Math.min(c.b[0],r.x-7);c.b[1]=Math.min(c.b[1],r.y-7);c.b[3]=Math.max(c.b[3],r.x+7);c.b[4]=Math.max(c.b[4],r.y+7);
       const o=9*r.i;for(let k=0;k<9;k++)data[9*n+k]=s.inst[o+k];data[9*n]-=c.x;data[9*n+4]-=c.x;data[9*n+1]-=c.y;data[9*n+5]-=c.y});
     return {name:s.name,mesh:this.r.instanced(s,data),cells}}
   shows(tag){const o=this.opt;if(!tag)return true;const old=tag.endsWith('+old');if(old){if(o.vrOn)return false;tag=tag.slice(0,-4)}
@@ -75,7 +75,7 @@ export class MapView extends Motion{
     if(this.far)for(const k of this.far.list){const d=c.box(k.b);if(d<0)continue;if(d*mpp<q.near&&this.tiles.get(k.cell))continue;solid.push([d,this.far,k])}
     solid.sort((a,b)=>a[0]-b[0]);houses.sort((a,b)=>a[0]-b[0]);
     const chunk=(m,k,l)=>r.part(m,k.o[0],k.o[1],k.o[2],k.s[0],k.s[1],l?l[0]:k.first,l?l[1]:k.count);
-    const things=()=>{for(const s of this.sets){const med=s.name==='median';if(med?!o.medians:!o.paint)continue;for(const g of s.cells){const d=c.box(g.b);if(d<0||d*mpp>q.marks)continue;const all=med?!o.mappedOnly:!o.vrOn;r.many(s.mesh,g.x,g.y,g.first,all?g.n:g.plain)}}};
+    const things=()=>{for(const s of this.sets){const med=s.name==='median';if(med?!o.medians:!s.name.startsWith('light')&&!o.paint)continue;for(const g of s.cells){const d=c.box(g.b);if(d<0||d*mpp>q.marks)continue;const all=med?!o.mappedOnly:!o.vrOn;r.many(s.mesh,g.x,g.y,g.first,all?g.n:g.plain)}}};
     r.mode(false,true);for(const [,m,k] of solid)chunk(m,k);for(const [,m,h,[i,j]] of houses)r.part(m,h.x,h.y,0,1,1,i,j-i);things();
     r.mode(false,false);for(const [m,k] of mark)chunk(m,k);for(const l of road)chunk(...l);for(const l of ground)chunk(...l);if(this.ground){r.raw(this.ground,this.ground.g,this.ground.n-this.ground.g);r.raw(this.ground,0,this.ground.g)}
     if(o.shadows&&q.shadow&&!flat){r.shadows(true);r.mode(true,false);for(const [d,m,k] of solid)if(d*mpp<q.shadow*2)chunk(m,k);for(const [,m,h,[i,j],p] of houses)if(p<q.shadow)r.part(m,h.x,h.y,0,1,1,i,j-i);things();r.shadows(false)}

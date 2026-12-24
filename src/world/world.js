@@ -104,7 +104,7 @@ export class World{
           if(k.cls==='mark'){if(m<q.marks)L.mark.push([t.mesh,k])}else if(m<q.near&&(forShadow||!(k.x&&x&&m<q.full)))L.solid.push([d,t.mesh,k])}}
       else if(!forShadow)for(const k of t.list){const d=seen(k.b);if(d>=0&&d*mpp<q.full&&v.tiles.get('d'+t.id.slice(1)))L.solid.push([d,t.mesh,k])}}
     if(v.far)for(const k of v.far.list){const d=seen(k.b);if(d>=0&&!(d*mpp<q.near&&v.tiles.get(k.cell)))L.solid.push([d,v.far,k])}
-    for(const s of v.sets){const med=s.name==='median';if(med?!o.medians:!o.paint)continue;for(const g of s.cells){const d=seen(g.b);if(d>=0&&d*mpp<=q.marks)L.sets.push([s.mesh,g,(med?!o.mappedOnly:!o.vrOn)?g.n:g.plain])}}
+    for(const s of v.sets){const med=s.name==='median';if(med?!o.medians:!s.name.startsWith('light')&&!o.paint)continue;for(const g of s.cells){const d=seen(g.b);if(d>=0&&d*mpp<=q.marks)L.sets.push([s.mesh,g,(med?!o.mappedOnly:!o.vrOn)?g.n:g.plain])}}
     L.solid.sort((a,b)=>a[0]-b[0]);L.houses.sort((a,b)=>a[0]-b[0]);L.near.sort((a,b)=>a.d-b.d);return L}
   /* ---------- the passes ---------- */
   /** Sunlight picture of the surroundings. It is only drawn again when the place, the sun or the loaded shapes change. */

@@ -10,6 +10,7 @@ All sizes, colours and their sources are in `style.json`. Change a number there,
 3. `python3 roads/3_plan.py WORK all` measures widths, counts lanes and plans the new paint, yellow boxes, kerb bumps to close and bends to round. It needs about 6 GB of memory and 4 minutes.
    Then `python3 roads/3_bends.py WORK` cuts the outer corners of the bends out of the asphalt.
 4. `node roads/4_bake.mjs WORK SOURCE` writes the tiles in `data/d` and `data/g`. Changed tiles have `done:1` and skip the repair steps in `decode.js`.
+5. `python3 roads/5_lights.py WORK [SITE ...]` finds the place of every traffic light, then `node roads/6_lights.mjs WORK SOURCE` draws the two light models once and adds the places to `data/instances.bin`. Now only site 172 (Monivong × Sihanouk) has them.
 
 Not touched: zebras, bridges, small streets, the pilot area and the junction in `detailJunction.js`.
 `hand.js` and `handData.js` hold Street 182 × Street 161, which was drawn by hand with `tools/markings/streets.mjs`.
