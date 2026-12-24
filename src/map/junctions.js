@@ -181,6 +181,8 @@ const sites=[
   [-4535.4,9479.2,"8725040809",-4533.8,9473.1,-4529.26,9478.08,-4537.06,9485.27,-4541.61,9480.28]
 ];
 export const junctionIds=new Set(sites.map(s=>s[2]));
+/** Middle points of the junctions with traffic lights */
+export const junctionSites=sites.map(s=>s.slice(0,2));
 
 // A bar can have a top, bottom and vertical faces. Transform its vertices
 // together so a deleted stripe cannot leave thin vertical edges behind.

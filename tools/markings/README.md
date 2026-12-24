@@ -19,6 +19,6 @@ The still 2D pictures in `data/2d` were made earlier and still show the old mark
 
 ## Streets outside the pilot area
 
-`streets.mjs` redraws single streets from their middle line and width, with the same standard sizes. Zebras, yellow boxes and kerb lines stay as they are. From `tools/`: `node markings/streets.mjs`. It writes `src/map/redrawData.js`, which `src/map/redraw.js` puts into the tiles while they load. The tiles in `data/` do not change. Lane counts and arrows are estimates from the road width, not a survey.
+`streets.mjs` redraws single streets from their middle line and width, with the same standard sizes. Zebras, yellow boxes and kerb lines stay as they are. From `tools/`: `node markings/streets.mjs`. It writes `tools/roads/handData.js`; the steps in `tools/roads/README.md` then put it into the tiles, together with all other main streets. Lane counts and arrows are estimates from the road width, not a survey.
 
 Done so far: Street 182 × Street 161.

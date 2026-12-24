@@ -1,7 +1,7 @@
 // Draws the road markings again for the streets planned in tools/markings/streets.mjs.
-// It runs last, so the triangle masks of the earlier steps still fit their tiles.
-import {regions,trimDrives} from './drives.js';
-import {areas} from './redrawData.js';
+// Steps 1 and 4 of tools/roads use it, after the repair steps of decode.js.
+import {regions,trimDrives} from '../../src/map/drives.js';
+import {areas} from './handData.js';
 const STEP=1/160,PAINT=39;
 export function redraw(tile){
   // Tile name from its own paint, as in cleanup.js.

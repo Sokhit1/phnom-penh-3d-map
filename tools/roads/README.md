@@ -1,0 +1,15 @@
+# Main road markings
+
+These steps draw the paint of every main street (trunk to tertiary) from its middle line and its measured width.
+All sizes, colours and their sources are in `style.json`. Change a number there, then run steps 3 and 4 again.
+
+`WORK` is an empty folder. `SOURCE` is the `data/` folder from commit 0338887, before this work. Run from `tools/`:
+
+1. `node roads/1_dump.mjs WORK SOURCE` writes the asphalt, medians and old paint as the map shows them.
+2. `python3 roads/2_streets.py SEGMENTS.pkl WORK` writes the middle lines (Overture Maps, release 2026-12-16.0, © OpenStreetMap contributors).
+3. `python3 roads/3_plan.py WORK all` measures widths, counts lanes and plans the new paint.
+4. `node roads/4_bake.mjs WORK SOURCE` writes the tiles in `data/d`. Changed tiles have `done:1` and skip the repair steps in `decode.js`.
+
+Not touched: zebras, yellow boxes, kerb lines, bridges, small streets, the pilot area and the junction in `detailJunction.js`.
+`hand.js` and `handData.js` hold Street 182 × Street 161, which was drawn by hand with `tools/markings/streets.mjs`.
+The lane count is an estimate from the width. The pictures of the 2D fallback (`build/6_flat.mjs`) still show the old paint.

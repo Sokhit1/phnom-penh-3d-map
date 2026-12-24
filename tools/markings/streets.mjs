@@ -1,4 +1,4 @@
-// Redraws the markings of single streets outside the pilot area. Writes src/map/redrawData.js.
+// Redraws the markings of single streets outside the pilot area. Writes tools/roads/handData.js.
 // Usage: node markings/streets.mjs            (zebras, yellow boxes and kerb lines are not touched)
 // A street is a list of stations on its middle line: [x, y, half of the road width], in local metres.
 import fs from 'fs';import {polygons} from './marks.mjs';
@@ -63,6 +63,6 @@ for(const o of objs)for(const [c,p] of polygons(o)){
 }
 out['-1,-1'].fill=fill.map(f=>f.flatMap(([x,y])=>[q(x,0),q(y,1)]));
 for(const cell in out)out[cell].wipe=wipe.map(w=>{let a=0;for(let i=0;i<8;i+=2)a+=w[i]*w[(i+3)%8]-w[(i+2)%8]*w[i+1];return (a>0?w:[6,4,2,0].flatMap(i=>[w[i],w[i+1]])).map(r)}); // counter-clockwise, as drives.js needs
-fs.writeFileSync(new URL('../../src/map/redrawData.js',import.meta.url),'// Made by tools/markings/streets.mjs. Do not edit by hand.\nexport const areas='+JSON.stringify(out)+';\n');
+fs.writeFileSync(new URL('../roads/handData.js',import.meta.url),'// Made by tools/markings/streets.mjs. Do not edit by hand.\nexport const areas='+JSON.stringify(out)+';\n');
 if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify({objs,polys:objs.map(o=>polygons(o)),wipe}));
 console.log('markings',objs.length,'shapes',Object.values(out).reduce((s,a)=>s+a.shapes.length,0));
