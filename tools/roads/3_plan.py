@@ -11,7 +11,7 @@ if sys.argv[2:]==['all']:
     from concurrent.futures import ThreadPoolExecutor;import subprocess
     def one(b):
         r=subprocess.run([sys.executable,'-W','ignore',__file__,sys.argv[1],*map(str,(b[0],b[1],b[0]+8000,b[1]+8000)),f'{b[0]}_{b[1]}'],capture_output=True,text=True);print(b,(r.stdout.strip().split('\n')[-1] if not r.returncode else r.stderr[-600:]),flush=True);return r.returncode
-    with ThreadPoolExecutor(3) as x:sys.exit(any(list(x.map(one,[(i,j) for i in range(-20000,20000,8000) for j in range(-20000,20000,8000)]))))
+    with ThreadPoolExecutor(2) as x:sys.exit(any(list(x.map(one,[(i,j) for i in range(-20000,20000,8000) for j in range(-20000,20000,8000)]))))
 W=sys.argv[1]+'/';BOX=[float(v) for v in sys.argv[2:6]] or [-4000,-4000,4000,4000];NAME=sys.argv[6] if len(sys.argv)>6 else 'center'
 S=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'style.json')));T0=time.time()
 log=lambda *a:print(f'{time.time()-T0:5.1f}s',*a,flush=True)
@@ -83,9 +83,63 @@ for a,b,c,rank,one,br,name in json.load(open(W+'streets.json')):
     c=np.array(c)
     if c[:,0].max()<BOX[0]-M or c[:,0].min()>BOX[2]+M or c[:,1].max()<BOX[1]-M or c[:,1].min()>BOX[3]+M:continue
     k=len(E);E.append(dict(a=a,b=b,c=c,r=rank,one=one,br=br,n=name));node[a].append((k,1));node[b].append((k,-1))
+turn=lambda a:(a+math.pi)%(2*math.pi)-math.pi
+# ---- sharp bends: an arc instead of a corner, on the middle line and on both road edges
+def arc(p,q,w,T,m=8):
+    """points of the arc that touches p-q and q-w, T metres from the corner q"""
+    a=(p-q)/np.hypot(*(p-q));b=(w-q)/np.hypot(*(w-q));t=np.linspace(0,1,m+1)[:,None];g=math.acos(np.clip(-(a@b),-1,1))/2;k=math.cos(g);u=t*t;v=(1-t)**2;h=2*k*t*(1-t)
+    return (v*(q+a*T)+h*q+u*(q+b*T))/(v+h+u) # exact circle, as a rational curve
+slab=np.fromfile(W+'slab.f32','f4').reshape(-1,3,3).astype(float);slab=slab[near(slab)]
+if len(slab):draw(slab[:,:,:2],16)
+draw(P[np.isin(info[:,2],(12,14))&~zeb[comp]][:,:,:2],32)
+cuts=[];fills=[];corners=[];WS=np.arange(0,30.01,RES);bends=collections.Counter()
+r2=road[:,:,:2];w_=abs((r2[:,1,0]-r2[:,0,0])*(r2[:,2,1]-r2[:,0,1])-(r2[:,1,1]-r2[:,0,1])*(r2[:,2,0]-r2[:,0,0]))>1e-3;tp=sh.polygons(r2[w_][:,[0,1,2,0]]);TT=sh.STRtree(tp);tz=road[w_][:,:,2].max(1)
+def reach(p,n_):
+    """exact distance from p to the road edge along n_"""
+    l=sh.LineString([p,p+n_*30]);g=sh.intersection(l,tp[TT.query(l,'intersects')]);iv=sorted((min(d),max(d)) for d in (((sh.get_coordinates(x)-p)@n_).tolist() for x in g) if d);e=0.
+    for a_,b_ in iv:
+        if a_>e+.05:break
+        e=max(e,b_)
+    return e
+def cross2(p,u,q,v):d=u[0]*v[1]-u[1]*v[0];r=q-p;return p+u*((r[0]*v[1]-r[1]*v[0])/d)
+for e_ in E:
+    if e_['r']<2 or e_['br'] or len(e_['c'])<3:continue
+    c=e_['c'];o=[c[:1]]
+    for p,q,w in zip(c,c[1:],c[2:]):
+        a,b=q-p,w-q;la,lb=np.hypot(*a),np.hypot(*b)
+        if min(la,lb)<4:o.append(q[None]);continue
+        a,b=a/la,b/lb;g=turn(math.atan2(b[1],b[0])-math.atan2(a[1],a[0]))
+        if not .07<abs(g)<1.3:o.append(q[None]);continue
+        T=min(18,.48*la,.48*lb);o.append(arc(p,q,w,T));bends['bend']+=1;na,nb=np.array([-a[1],a[0]]),np.array([-b[1],b[0]])
+        if T<3 or abs(g)<.1:continue
+        for sd in(1,-1):
+            # width beside both legs, a little away from the corner
+            m=look(np.stack([q-a*T*.9+na*sd*WS[:,None],q+b*T*.9+nb*sd*WS[:,None]]));k=(m&1)>0;k[:,:4]|=k[:,4:5]
+            if k.all(1).any() or not k[:,0].all():bends['wide']+=1;continue
+            l1,l2=reach(q-a*T*.9,na*sd),reach(q+b*T*.9,nb*sd)
+            if abs(l1-l2)>.8 or min(l1,l2)<1.5:bends['uneven']+=1;continue
+            if (sd>0)==(g>0):l1-=.04;l2-=.04
+            Kc=cross2(q+na*sd*l1,a,q+nb*sd*l2,b);out_=(sd>0)!=(g>0);A_,B_=Kc-a*T,Kc+b*T;bis=(b-a);bis/=np.hypot(*bis) # points into the bend
+            if any(np.hypot(*(Kc-x))<8 for x in corners[-60:]) or kept(Kc[None],False)[0]:continue
+            ar=arc(A_,Kc,B_,T);edge_=np.concatenate([A_+(Kc-A_)*np.linspace(0,1,9)[:,None],Kc+(B_-Kc)*np.linspace(0,1,9)[1:,None]]);nn_=np.r_[np.repeat([na*sd],9,0),np.repeat([nb*sd],8,0)];outside=look(edge_+nn_*.9);inside=look(edge_-nn_*.6)
+            if ((outside&1)>0).any() or ((inside&1)==0).any() or ((outside&48)>0).any() or ((inside&32)>0).any():bends['busy']+=1;continue
+            at_=TT.query(sh.Point(q),'intersects')
+            if len(at_) and tz[at_].max()>1.5:bends['bridge']+=1;continue
+            corners.append(Kc);bends['outer' if out_ else 'inner']+=1
+            if out_:
+                L_=np.concatenate([A_+(Kc-A_)*np.linspace(0,1,5)[:,None],Kc+(B_-Kc)*np.linspace(0,1,5)[1:,None]]);far_=L_-bis*.5
+                for i in range(8):
+                    Q=np.array([ar[i],ar[i+1],far_[i+1],far_[i]]);x,y=Q[:,0],Q[:,1]
+                    if (x*np.roll(y,-1)-np.roll(x,-1)*y).sum()<0:Q=Q[::-1]
+                    cuts.append(Q)
+            else:fills.append((Kc,ar,Kc-bis*1.2))
+    o.append(c[-1:]);o=np.concatenate(o);e_['c']=o
+if fills:draw([np.concatenate([ar,k[None]]) for k,ar,_ in fills],1)
+if cuts:
+    save_=G.copy();G[:]=0;draw(np.array(cuts),1);save_[G>0]&=254;G[:]=save_;del save_
+print('bends',dict(bends))
 def heading(e,s,far=12):
     c=E[e]['c'] if s>0 else E[e]['c'][::-1];l=sh.LineString(c);p=sh.get_coordinates(l.interpolate(min(far,l.length)))[0]-c[0];return math.atan2(p[1],p[0])
-turn=lambda a:(a+math.pi)%(2*math.pi)-math.pi
 def build(sel):
     main=[k for k,e in enumerate(E) if sel(e['r'])];link={}
     for nd,l in node.items():
@@ -480,9 +534,9 @@ for i,j in zip(a,b):
     if abs(o['t'][f]@c['t'][f2])<.9:bad[i]=1
 out=[o for o,x in zip(out,bad) if not x];log('kept',len(out),'dropped',int(bad.sum()),'zebra',int(hit.sum()))
 # height of the asphalt under every corner; paint lies 3 cm above it
-V=np.array([p for o in out for f in o[1] for p in f]);tri=road[:,:,:2];ar=(tri[:,1,0]-tri[:,0,0])*(tri[:,2,1]-tri[:,0,1])-(tri[:,1,1]-tri[:,0,1])*(tri[:,2,0]-tri[:,0,0]);good=abs(ar)>1e-4;R3=road[good];ar=ar[good];RT=sh.STRtree(sh.polygons(R3[:,[0,1,2,0],:2]))
+V=np.array([p for o in out for f in o[1] for p in f]);tri=road[:,:,:2];triA=(tri[:,1,0]-tri[:,0,0])*(tri[:,2,1]-tri[:,0,1])-(tri[:,1,1]-tri[:,0,1])*(tri[:,2,0]-tri[:,0,0]);good=abs(triA)>1e-4;R3=road[good];triA=triA[good];RT=sh.STRtree(sh.polygons(R3[:,[0,1,2,0],:2]))
 def ground(V):
-    a,b=RT.query(sh.points(V),'intersects');t=R3[b];x=V[a];w1=((x[:,0]-t[:,0,0])*(t[:,2,1]-t[:,0,1])-(x[:,1]-t[:,0,1])*(t[:,2,0]-t[:,0,0]))/ar[b];w2=((t[:,1,0]-t[:,0,0])*(x[:,1]-t[:,0,1])-(t[:,1,1]-t[:,0,1])*(x[:,0]-t[:,0,0]))/ar[b]
+    a,b=RT.query(sh.points(V),'intersects');t=R3[b];x=V[a];w1=((x[:,0]-t[:,0,0])*(t[:,2,1]-t[:,0,1])-(x[:,1]-t[:,0,1])*(t[:,2,0]-t[:,0,0]))/triA[b];w2=((t[:,1,0]-t[:,0,0])*(x[:,1]-t[:,0,1])-(t[:,1,1]-t[:,0,1])*(x[:,0]-t[:,0,0]))/triA[b]
     zz=t[:,0,2]+w1*(t[:,1,2]-t[:,0,2])+w2*(t[:,2,2]-t[:,0,2]);H=np.full(len(V),-9.);np.maximum.at(H,a,zz)
     return H
 H=ground(V)
@@ -496,8 +550,6 @@ for color,fs,ci in out:
         if top<-5:continue
         h=np.where(h<top-.25,top,h) if len(f)<9 else h;res.append([color,[[round(p[0],3),round(p[1],3),round(float(v)+.03,3)] for p,v in zip(f,h)]])
 # ---- small bumps in a straight kerb, where a driveway was taken away: the footpath and the kerb go straight on
-slab=np.fromfile(W+'slab.f32','f4').reshape(-1,3,3).astype(float);slab=slab[near(slab)]
-if len(slab):draw(slab[:,:,:2],16)
 fix=[];wipe=[];M1=61
 for c in C+build(lambda r:r==1):
     m=int(c['len']/.5)+1
@@ -523,6 +575,13 @@ for c in C+build(lambda r:r==1):
             for f_,g_ in zip(i,i[1:]):
                 pt=lambda i_,o:q[i_]+n_[i_]*(base[i_]+o);side_=lambda o0,o1,z0,z1,col:fix.append([col,[(*pt(f_,o0),z0),(*pt(g_,o0),z0),(*pt(g_,o1),z1),(*pt(f_,o1),z1)]])
                 side_(-.24,0,.132,.132,10);side_(0,.2,.305,.305,10);side_(.2,d_,.27,.27,10);side_(0,0,.05,.305,10);wipe.append(np.array([pt(f_,-.6),pt(g_,-.6),pt(g_,d_+.3),pt(f_,d_+.3)]));l_=np.array([pt(f_,-S['edgeAt']-.075),pt(g_,-S['edgeAt']-.075),pt(g_,-S['edgeAt']+.075),pt(f_,-S['edgeAt']+.075)]);fix.append([S['white'],[(*v,None) for v in l_]])
+for k,ark,inn in fills:
+    z_=float(ground(inn[None])[0])
+    if z_<-5:continue
+    k=(k+inn)/2 # start a little inside the old asphalt, so no gap shows along the old edge
+    for x,y in zip(ark,ark[1:]):
+        f_=[k,x,y] if (x[0]-k[0])*(y[1]-k[1])-(x[1]-k[1])*(y[0]-k[0])>0 else [k,y,x];res.append([2,[[round(float(v[0]),3),round(float(v[1]),3),round(z_+.004,3)] for v in f_]])
+json.dump([[round(float(v),3) for v in c_.ravel()] for c_ in cuts],open(W+f'cut-{NAME}.json','w'))
 for col_,p_ in fix:
     if p_[0][2] is None:h=ground(np.array([v[:2] for v in p_])).max();p_=[(v[0],v[1],h+.03) for v in p_]
     a2=sum(p_[i][0]*p_[(i+1)%4][1]-p_[(i+1)%4][0]*p_[i][1] for i in range(4));p_=p_ if a2>=0 else p_[::-1];res.append([col_,[[round(float(v),3) for v in v_] for v_ in p_]])
