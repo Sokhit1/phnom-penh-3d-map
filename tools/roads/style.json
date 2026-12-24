@@ -4,13 +4,15 @@
     "lineW, dashes, double": "within Vienna Convention on Road Signs and Signals, Annex 8 (line at least 0.10 wide, 0.10 to 0.18 between double lines, equal strokes with equal gaps, shorter in towns)",
     "stopW, bar, barGap": "within MUTCD (United States) sections 3B.16 and 3B.17: stop line 0.30 to 0.60, zebra bars 0.30 to 0.60 with gaps of 0.30 to 1.50. No Cambodian number was found",
     "lane": "3.5 m vehicle lane: National Road 1 design, JICA report 11785474. minLane is an estimate for city streets",
+    "box": "diagonals 0.20: Singapore LTA drawing SDRE14-8 RMS 1. The crossed pattern follows the box at Monivong x Sihanouk (detailJunction.js). boxGrid and boxZebra are estimates",
     "colours and types": "MPWT repainting of Monivong Boulevard, November 2026: yellow in the middle, white between lanes",
     "solid, arrow, stopGap": "estimates"
   },
-  "white": 12, "yellow": 13,
+  "white": 12, "yellow": 13, "boxColor": 16,
   "lineW": 0.15, "double": 0.15,
   "laneDash": 3, "laneGap": 6, "centreDash": 3, "centreGap": 3,
   "stopW": 0.4, "stopGap": 1.2, "arrowL": 5, "arrowAt": 8, "arrowAgain": 38,
-  "lane": 3.5, "minLane": 3.15, "maxLanes": 5, "plainBelow": 5.6, "kerb": 0.45,
+  "lane": 3.5, "minLane": 3.15, "maxLanes": 5, "plainBelow": 5.6, "kerb": 0.45, "edgeAt": 0.23,
+  "boxEdge": 0.2, "boxLine": 0.2, "boxGrid": 2.5, "boxZebra": 0.7, "boxKerb": 0.6,
   "solidLights": 30, "solidStop": 15
 }

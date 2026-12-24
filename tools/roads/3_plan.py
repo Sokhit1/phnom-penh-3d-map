@@ -52,7 +52,7 @@ for i,j in t.query_pairs(1.9):
     a,b=ib[i],ib[j];r=cen[b]-cen[a];g=(th[b]-th[a]+np.pi/2)%np.pi-np.pi/2
     if abs(g)<.25 and abs(r[0]*math.cos(th[a])+r[1]*math.sin(th[a]))<1.3 and abs(r[1]*math.cos(th[a])-r[0]*math.sin(th[a]))>.55:zeb[a]=zeb[b]=True
 box=col==16;log(len(road),'asphalt',N,'painted pieces, zebra bars',zeb.sum())
-Z=np.where(zeb)[0];boxP=q[box[c3]];boxT=cKDTree(boxP) if len(boxP) else None
+Z=np.where(zeb)[0];
 # ---- asphalt as a picture, 0.2 m a dot: 1 asphalt, 2 median, 4 zebra or yellow box
 nx,ny=int((BOX[2]-BOX[0]+2*M+80)//TILE+1),int((BOX[3]-BOX[1]+2*M+80)//TILE+1);OX,OY=BOX[0]-M-40,BOX[1]-M-40;K=int(TILE/RES);G=np.zeros((nx,ny,K,K),np.uint8)
 def draw(polys,bit):
@@ -72,7 +72,7 @@ if len(med):
     k=(a[:,0]>BOX[0]-M)&(a[:,0]<BOX[2]+M)&(a[:,1]>BOX[1]-M)&(a[:,1]<BOX[3]+M)&(np.hypot(*(b-a).T)<6);a,b=a[k],b[k]
     f=(b-a)/np.maximum(np.hypot(*(b-a).T),1e-6)[:,None];s=np.c_[-f[:,1],f[:,0]]*.3
     if len(a):draw(np.stack([a+s,b+s,b-s,a-s],1),2)
-k=(zeb|box)[comp];draw(P[k][:,:,:2],4)
+draw(P[zeb[comp]][:,:,:2],4)
 def look(q):
     x,y=(q[...,0]-OX)/RES,(q[...,1]-OY)/RES;i=x.astype(int);j=y.astype(int);ok=(x>=0)&(y>=0)&(i<nx*K)&(j<ny*K);i=np.where(ok,i,0);j=np.where(ok,j,0);return np.where(ok,G[i//K,j//K,j%K,i%K],0)
 log('picture',G.nbytes>>20,'MB')
@@ -86,44 +86,47 @@ for a,b,c,rank,one,br,name in json.load(open(W+'streets.json')):
 def heading(e,s,far=12):
     c=E[e]['c'] if s>0 else E[e]['c'][::-1];l=sh.LineString(c);p=sh.get_coordinates(l.interpolate(min(far,l.length)))[0]-c[0];return math.atan2(p[1],p[0])
 turn=lambda a:(a+math.pi)%(2*math.pi)-math.pi
-main=[k for k,e in enumerate(E) if e['r']>1];link={}
-for nd,l in node.items():
-    l=[(k,s) for k,s in l if E[k]['r']>1 and not E[k]['br']];c=[]
-    for i,(k,s) in enumerate(l):
-        for j,(k2,s2) in enumerate(l[:i]):
-            if k==k2 or E[k]['one']!=E[k2]['one'] or E[k]['one'] and s==s2:continue
-            d=abs(abs(turn(heading(k,s)-heading(k2,s2)))-math.pi)
-            if d<.75:c.append((d+.35*(E[k]['r']!=E[k2]['r'])+.2*(E[k]['n']!=E[k2]['n']),(k,s),(k2,s2)))
-    for _,p,r in sorted(c):
-        if (nd,p) not in link and (nd,r) not in link:link[nd,p]=r;link[nd,r]=p
-seen=set();chains=[]
-for k0 in main:
-    if k0 in seen or E[k0]['br']:continue
-    # walk back to the start, then forward
-    k,s=k0,1;been={k0}
-    while True:
-        nd=E[k]['a' if s>0 else 'b'];r=link.get((nd,(k,s)))
-        if not r or r[0] in been:break
-        k,s=r[0],-r[1];been.add(k)
-    ch=[(k,s)];been={k}
-    while True:
-        nd=E[k]['b' if s>0 else 'a'];r=link.get((nd,(k,-s)))
-        if not r or r[0] in been:break
-        k,s=r;ch.append((k,s));been.add(k)
-    seen|=been;chains.append(ch)
-C=[]
-for ch in chains:
-    if E[ch[0][0]]['one'] and ch[0][1]<0:ch=[(k,-s) for k,s in ch[::-1]]
-    p=[];nd=[];at=0.
-    for k,s in ch:
-        c=E[k]['c'][::s];nd.append((E[k]['a' if s>0 else 'b'],at));at+=np.hypot(*np.diff(c,axis=0).T).sum();p.append(c if not p else c[1:])
-    nd.append((E[k]['b' if s>0 else 'a'],at));p=np.concatenate(p);d=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))]
-    if at<8:continue
-    m=max(3,int(round(at/STEP))+1);st=np.linspace(0,at,m);q=np.c_[np.interp(st,d,p[:,0]),np.interp(st,d,p[:,1])]
-    if m>6:
-        for _ in range(2):q[1:-1]=.25*q[:-2]+.5*q[1:-1]+.25*q[2:]
-    t=np.gradient(q,axis=0);t/=np.maximum(np.hypot(*t.T),1e-9)[:,None]
-    C.append(dict(ch=ch,nd=nd,len=at,s=st,p=q,t=t,n=np.c_[-t[:,1],t[:,0]],one=E[ch[0][0]]['one'],r=max(E[k]['r'] for k,_ in ch),own={k for k,_ in ch},rk=np.interp(st,[x[1] for x in nd[:-1]],[E[k]['r'] for k,_ in ch])))
+def build(sel):
+    main=[k for k,e in enumerate(E) if sel(e['r'])];link={}
+    for nd,l in node.items():
+        l=[(k,s) for k,s in l if sel(E[k]['r']) and not E[k]['br']];c=[]
+        for i,(k,s) in enumerate(l):
+            for j,(k2,s2) in enumerate(l[:i]):
+                if k==k2 or E[k]['one']!=E[k2]['one'] or E[k]['one'] and s==s2:continue
+                d=abs(abs(turn(heading(k,s)-heading(k2,s2)))-math.pi)
+                if d<.75:c.append((d+.35*(E[k]['r']!=E[k2]['r'])+.2*(E[k]['n']!=E[k2]['n']),(k,s),(k2,s2)))
+        for _,p,r in sorted(c):
+            if (nd,p) not in link and (nd,r) not in link:link[nd,p]=r;link[nd,r]=p
+    seen=set();chains=[]
+    for k0 in main:
+        if k0 in seen or E[k0]['br']:continue
+        # walk back to the start, then forward
+        k,s=k0,1;been={k0}
+        while True:
+            nd=E[k]['a' if s>0 else 'b'];r=link.get((nd,(k,s)))
+            if not r or r[0] in been:break
+            k,s=r[0],-r[1];been.add(k)
+        ch=[(k,s)];been={k}
+        while True:
+            nd=E[k]['b' if s>0 else 'a'];r=link.get((nd,(k,-s)))
+            if not r or r[0] in been:break
+            k,s=r;ch.append((k,s));been.add(k)
+        seen|=been;chains.append(ch)
+    C=[]
+    for ch in chains:
+        if E[ch[0][0]]['one'] and ch[0][1]<0:ch=[(k,-s) for k,s in ch[::-1]]
+        p=[];nd=[];at=0.
+        for k,s in ch:
+            c=E[k]['c'][::s];nd.append((E[k]['a' if s>0 else 'b'],at));at+=np.hypot(*np.diff(c,axis=0).T).sum();p.append(c if not p else c[1:])
+        nd.append((E[k]['b' if s>0 else 'a'],at));p=np.concatenate(p);d=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))]
+        if at<8:continue
+        m=max(3,int(round(at/STEP))+1);st=np.linspace(0,at,m);q=np.c_[np.interp(st,d,p[:,0]),np.interp(st,d,p[:,1])]
+        if m>6:
+            for _ in range(2):q[1:-1]=.25*q[:-2]+.5*q[1:-1]+.25*q[2:]
+        t=np.gradient(q,axis=0);t/=np.maximum(np.hypot(*t.T),1e-9)[:,None]
+        C.append(dict(ch=ch,nd=nd,len=at,s=st,p=q,t=t,n=np.c_[-t[:,1],t[:,0]],one=E[ch[0][0]]['one'],r=max(E[k]['r'] for k,_ in ch),own={k for k,_ in ch},rk=np.interp(st,[x[1] for x in nd[:-1]],[E[k]['r'] for k,_ in ch])))
+    return C
+C=build(lambda r:r>1)
 log(len(C),'long lines',round(sum(c['len'] for c in C)/1000),'km')
 
 # ---- width at every station: look sideways until the asphalt ends or a median starts
@@ -218,14 +221,6 @@ for ci,c in enumerate(C):
                 if (lo+hi)/2<x[2]['at'] and (not x[2].get('z0') and lo<x[0]+14 or lo<x[0]):x[0]=lo;x[2]['b0']=b_;x[2]['z0']=1
                 if (lo+hi)/2>x[2]['at'] and (not x[2].get('z1') and hi>x[1]-14 or hi>x[1]):x[1]=hi;x[2]['b1']=b_;x[2]['z1']=1
             else:X.append([lo,hi,dict(lit=False,top=0,end=False,at=(lo+hi)/2,zebra=1,b0=b_,b1=b_,z0=1,z1=1)])
-    if boxT is not None:
-        near_=np.where((boxP[:,0]>b[0]-20)&(boxP[:,0]<b[2]+20)&(boxP[:,1]>b[1]-20)&(boxP[:,1]<b[3]+20))[0]
-        if len(near_):
-            s,lt,i=local(c,boxP[near_]);k=~np.isnan(s)&(abs(lt-c['mid'][i])<c['hw'][i])
-            for v in s[k]:
-                for x in X:
-                    if x[0]-14<v<x[0]-1 and not x[2].get('z0'):x[0]=v-1
-                    elif x[1]+14>v>x[1]+1 and not x[2].get('z1'):x[1]=v+1
     X.sort(key=lambda x:x[0]);Y=[]
     for x in X:
         if Y and x[0]<Y[-1][1]+5:
@@ -244,6 +239,95 @@ for ci,c in enumerate(C):
         a,b=c['nd'][k][1],c['nd'][k+1][1];i=np.where((c['s']>=a-STEP)&(c['s']<=b+STEP))[0]
         if len(i)>1:corr.append(sh.LineString(c['p'][i]+c['n'][i]*c['mid'][i][:,None]).buffer(max(.5,ehw[e][0]*.92),cap_style='flat'));cown.append((ci,e))
 CT=sh.STRtree(corr)
+# ---- yellow boxes: every crossing that has one gets a box over the whole crossing, up to the zebras
+NK=list(node);NT=cKDTree([xy(k) for k in NK]);cluster=lambda q,r:[NK[i] for i in NT.query_ball_point(q,r)]
+zg=connected_components(coo_matrix((np.ones(len(zp:=cKDTree(Zc).query_pairs(1.9,output_type='ndarray')) if len(Zc) else 0),(zp[:,0],zp[:,1]) if len(Zc) else ([],[])),shape=(len(Zc),)*2),False)[1] if len(Zc) else np.zeros(0,int)
+WIDE=np.arange(-32,32.01,RES)
+def kerbs(q,u):
+    """kerb to kerb at points q across direction u; a median or a thin gap does not end the road"""
+    nrm=np.array([-u[1],u[0]]);g=(look(q[:,None]+nrm*WIDE[None,:,None])&1)>0;o=[]
+    for row in g:
+        k=np.where(np.diff(np.r_[0,row.astype(int),0]))[0].reshape(-1,2).tolist();m=[]
+        for a,b in k:
+            if m and a-m[-1][1]<3.5/RES:m[-1][1]=b
+            else:m.append([a,b])
+        c=len(WIDE)//2;m=[x for x in m if x[0]-25<=c<=x[1]+25 and x[0]>0 and x[1]<len(WIDE)];o.append((WIDE[m[0][0]],WIDE[m[0][1]-1]+RES) if len(m)==1 else (np.nan,np.nan))
+    return np.array(o)
+def crossing(c0):
+    N_=set(cluster(c0,28));arms=[]
+    for nd in N_:
+        for e,s in node[nd]:
+            if E[e]['b' if s>0 else 'a'] in N_:continue
+            c=E[e]['c'][::s];l=sh.LineString(c);p=sh.get_coordinates(sh.line_interpolate_point(l,min(l.length,30)))[0]-c0;a=heading(e,s,40)
+            if np.hypot(*p)<12 or hw(e)<2:continue
+            for m in arms:
+                if abs(turn(a-m[0]))<.45:m[1].append(((math.cos(a),math.sin(a)),E[e]['r']));m[0]=math.atan2(*np.mean([q for q,_ in m[1]],0)[::-1]);break
+            else:arms.append([a,[((math.cos(a),math.sin(a)),E[e]['r'])]])
+    A=[]
+    for a,l in arms:
+        u=np.array([math.cos(a),math.sin(a)]);d=np.arange(16,41,2.);k=kerbs(c0+u*d[:,None],u);w=k[:,1]-k[:,0];ok=~np.isnan(w)
+        if ok.sum()<4:continue
+        ok&=w<np.percentile(w[ok],35)+1.2
+        if ok.sum()<3:continue
+        n_=np.array([-u[1],u[0]]);f=[]
+        for sd in(0,1):
+            b,a0_=np.polyfit(d[ok],k[ok,sd],1) if np.ptp(d[ok])>8 else (0,np.median(k[ok,sd]));b=float(np.clip(b,-.3,.3));a0_=float(np.median(k[ok,sd]-b*d[ok]));f.append((a0_,b))
+        pt=lambda x,u=u,n_=n_,f=f:[c0+u*x+n_*(f[sd][0]+f[sd][1]*x) for sd in(0,1)];A.append(dict(a=a,r=max(x[1] for x in l),w=np.median(w[ok]),pt=pt))
+    axes=[];used=set()
+    for i in range(len(A)):
+        for j in range(i):
+            if i in used or j in used or abs(abs(turn(A[i]['a']-A[j]['a']))-math.pi)>.6:continue
+            used|={i,j};axes.append((A[i]['a'],max(A[i]['w'],A[j]['w']),2,sh.MultiPoint(A[i]['pt'](24)+A[j]['pt'](24)).convex_hull))
+    for i in range(len(A)):
+        if i not in used:axes.append((A[i]['a'],A[i]['w'],1,sh.MultiPoint(A[i]['pt'](30)+A[i]['pt'](-30)).convex_hull))
+    axes.sort(key=lambda x:(-x[2],-x[1]))
+    for x in axes[1:]:
+        if abs(math.sin(x[0]-axes[0][0]))>.5:break
+    else:return None
+    B=axes[0][3].intersection(x[3])
+    if B.geom_type!='Polygon' or B.is_empty:return None
+    B=B.buffer(-S['boxKerb'],join_style='mitre');mid_=np.array(B.centroid.coords[0]) if not B.is_empty else c0
+    # a zebra that reaches into the crossing cuts the box straight along its inner side
+    near_=[i for i in range(len(Zc)) if abs(Zc[i,0]-c0[0])<45 and abs(Zc[i,1]-c0[1])<45];rows=collections.defaultdict(list)
+    for i in near_:rows[zg[i]].append(i)
+    for l in rows.values():
+        if len(l)<4:continue
+        l=np.array(l);d=np.c_[np.cos(Zth[l]),np.sin(Zth[l])]*ZL[l,None]/2;p=np.where((np.hypot(*(Zc[l]+d-mid_).T)<np.hypot(*(Zc[l]-d-mid_).T))[:,None],Zc[l]+d,Zc[l]-d);m=p.mean(0);v=np.linalg.svd(p-m)[2][0];o=np.array([-v[1],v[0]])
+        if (m-mid_)@o<0:o=-o
+        if (m-mid_)@o<3 or abs((m-mid_)@v)>(np.ptp((p-m)@v)/2+6):continue
+        h=((p-mid_)@o).min()-S['boxZebra'];q=mid_+o*h;half=sh.Polygon([q+v*200,q-v*200,q-v*200-o*400,q+v*200-o*400]);B=B.intersection(half)
+        if B.is_empty or B.geom_type!='Polygon':return None
+    B=B.simplify(.4);x,y=B.minimum_rotated_rectangle.exterior.coords.xy;sd=sorted([math.hypot(x[1]-x[0],y[1]-y[0]),math.hypot(x[2]-x[1],y[2]-y[1])])
+    if sd[0]<4 or sd[1]>70:return None
+    a,b,c,d=B.bounds;g=np.random.default_rng(1).uniform((a,b),(c,d),(900,2));g=g[sh.contains_xy(B,g)];return B if len(g) and ((look(g)&1)>0).mean()>.93 else None
+def boxlines(B):
+    p=np.array(B.exterior.coords)[:-1];R=[];seg_=lambda a,b,w:R.append((a,b,w))
+    I=B.buffer(-S['boxEdge']/2,join_style='mitre');q=np.array(I.exterior.coords)
+    for a,b in zip(q,q[1:]):
+        u=(b-a)/max(np.hypot(*(b-a)),1e-6)*S['boxEdge']/2;seg_(a-u,b+u,S['boxEdge'])
+    # the four main corners give the two directions
+    r=np.array(B.minimum_rotated_rectangle.exterior.coords)[:4];k=[p[np.argmin(np.hypot(*(p-x).T))] for x in r];c=np.array(B.centroid.coords[0])
+    for a,b in((k[0],k[2]),(k[1],k[3])):
+        u=(b-a)/np.hypot(*(b-a));n_=np.array([-u[1],u[0]]);h=(p-a)@n_;t=(p-a)@u;m=int(math.ceil(max(abs(h))/S['boxGrid']))
+        for j in range(-m,m+1):
+            o=a+n_*j*S['boxGrid'];l=sh.LineString([o+u*(t.min()-5),o+u*(t.max()+5)]).intersection(I)
+            if l.geom_type=='LineString' and l.length>1.2:x=np.array(l.coords);seg_(x[0],x[-1],S['boxLine'])
+    F=[]
+    for a,b,w in R:
+        l=np.hypot(*(b-a));m=max(1,int(math.ceil(l/8)));u=(b-a)/l;n_=np.array([-u[1],u[0]])*w/2
+        for j in range(m):x,y=a+u*l*j/m,a+u*l*(j+1)/m;F.append([tuple(x-n_),tuple(y-n_),tuple(y+n_),tuple(x+n_)])
+    return F
+bx=np.where(box&(np.bincount(comp,vr)==0)&(np.bincount(comp,info[:,4])==0))[0];boxes=[];dropbox=[]
+if len(bx):
+    g=connected_components(coo_matrix((np.ones(len(e:=cKDTree(cen[bx]).query_pairs(9,output_type='ndarray'))),(e[:,0],e[:,1])),shape=(len(bx),)*2),False)[1]
+    for k in range(g.max()+1):
+        m=bx[g==k];c0=np.average(cen[m],axis=0,weights=area[m]+1e-6)
+        if kept(c0[None],False)[0] or not(BOX[0]<=c0[0]<BOX[2] and BOX[1]<=c0[1]<BOX[3]):continue
+        B=crossing(c0);old=sh.MultiPoint(P[np.isin(comp,m)][:,:,:2].reshape(-1,2)).convex_hull.area
+        if B is None or B.area<old*.9:stat['box kept']+=1;print('box kept',c0.round(),round(old),B and round(B.area));continue
+        boxes.append((B,k));dropbox.append(m);stat['box']+=1
+        i0,j0,i1,j1=[int(v) for v in((B.bounds[0]-OX)//TILE,(B.bounds[1]-OY)//TILE,(B.bounds[2]-OX)//TILE,(B.bounds[3]-OY)//TILE)]
+        draw([np.array(B.buffer(.3,join_style='mitre').exterior.coords)[:-1]],4);out.append((S['boxColor'],boxlines(B),-1))
 def arrow(t,x,y,a):
     k=S['arrowL']/5;R=[];co,si=math.cos(a),math.sin(a)
     poly=lambda l:R.append([(x+co*u*k-si*v,y+si*u*k+co*v) for u,v in l]);h=.11;s='s' in t;l='l' in t;r='r' in t
@@ -268,7 +352,6 @@ def ways(c,x,fwd):
             if abs(g)<.6:S_.add('s')
             elif abs(g)<2.6:S_.add('l' if g>0 else 'r')
     return S_
-NK=list(node);NT=cKDTree([xy(k) for k in NK]);cluster=lambda q,r:[NK[i] for i in NT.query_ball_point(q,r)]
 def lanes_t(n,w):
     s='s' in w
     if n==1:return [''.join(k for k in 'lsr' if k in w)]
@@ -388,21 +471,64 @@ left=np.setdiff1d(np.where(~np.char.startswith(tags.astype(str),"before")&~zeb[c
 # ---- drop paint that is off the asphalt, on a zebra, in a kept area or across another main street
 ctr=np.array([np.mean([p for f in o[1] for p in f],0) for o in out]);bad=kept(ctr,False)
 bad|=(ctr[:,0]<BOX[0])|(ctr[:,0]>BOX[2])|(ctr[:,1]<BOX[1])|(ctr[:,1]>BOX[3])
-pts=[np.array([p for f in o[1] for p in f]+[np.mean(f,0) for f in o[1]]) for o in out];k=np.repeat(np.arange(len(out)),[len(p) for p in pts]);g=look(np.concatenate(pts));off_=np.bincount(k,(g&1)==0,len(out))/np.bincount(k);bad|=off_>.26;hit=np.bincount(k,(g&12)>0,len(out))>0;bad|=hit
+pts=[np.array([p for f in o[1] for p in f]+[np.mean(f,0) for f in o[1]]) for o in out];k=np.repeat(np.arange(len(out)),[len(p) for p in pts]);g=look(np.concatenate(pts));off_=np.bincount(k,(g&1)==0,len(out))/np.bincount(k);bad|=off_>.26;isbox=np.array([o[2]<0 for o in out]);bad&=~isbox;hit=np.bincount(k,(g&12)>0,len(out))>0;bad|=hit&~isbox
 a,b=CT.query(sh.points(ctr),'within')
 for i,j in zip(a,b):
     ci,e=cown[j]
-    if ci==out[i][2] or bad[i]:continue
+    if ci==out[i][2] or bad[i] or isbox[i]:continue
     o=C[ci];f=o['kd'].query(ctr[i])[1];c=C[out[i][2]];f2=c['kd'].query(ctr[i])[1]
     if abs(o['t'][f]@c['t'][f2])<.9:bad[i]=1
 out=[o for o,x in zip(out,bad) if not x];log('kept',len(out),'dropped',int(bad.sum()),'zebra',int(hit.sum()))
 # height of the asphalt under every corner; paint lies 3 cm above it
 V=np.array([p for o in out for f in o[1] for p in f]);tri=road[:,:,:2];ar=(tri[:,1,0]-tri[:,0,0])*(tri[:,2,1]-tri[:,0,1])-(tri[:,1,1]-tri[:,0,1])*(tri[:,2,0]-tri[:,0,0]);good=abs(ar)>1e-4;R3=road[good];ar=ar[good];RT=sh.STRtree(sh.polygons(R3[:,[0,1,2,0],:2]))
-a,b=RT.query(sh.points(V),'intersects');t=R3[b];x=V[a];w1=((x[:,0]-t[:,0,0])*(t[:,2,1]-t[:,0,1])-(x[:,1]-t[:,0,1])*(t[:,2,0]-t[:,0,0]))/ar[b];w2=((t[:,1,0]-t[:,0,0])*(x[:,1]-t[:,0,1])-(t[:,1,1]-t[:,0,1])*(x[:,0]-t[:,0,0]))/ar[b]
-zz=t[:,0,2]+w1*(t[:,1,2]-t[:,0,2])+w2*(t[:,2,2]-t[:,0,2]);H=np.full(len(V),-9.);np.maximum.at(H,a,zz);i=0;res=[]
+def ground(V):
+    a,b=RT.query(sh.points(V),'intersects');t=R3[b];x=V[a];w1=((x[:,0]-t[:,0,0])*(t[:,2,1]-t[:,0,1])-(x[:,1]-t[:,0,1])*(t[:,2,0]-t[:,0,0]))/ar[b];w2=((t[:,1,0]-t[:,0,0])*(x[:,1]-t[:,0,1])-(t[:,1,1]-t[:,0,1])*(x[:,0]-t[:,0,0]))/ar[b]
+    zz=t[:,0,2]+w1*(t[:,1,2]-t[:,0,2])+w2*(t[:,2,2]-t[:,0,2]);H=np.full(len(V),-9.);np.maximum.at(H,a,zz)
+    return H
+H=ground(V)
+# thin asphalt covers lie on top of some old lines: look along every piece too, not only at its corners
+qs=[f for o in out for f in o[1]];Q4=np.array([k for k,f in enumerate(qs) if len(f)==4]);F4=np.array([qs[k] for k in Q4]);aa=(F4[:,0]+F4[:,3])/2;bb=(F4[:,1]+F4[:,2])/2;tt=np.linspace(0,1,17)[None,:,None];AL=ground((aa[:,None]*(1-tt)+bb[:,None]*tt).reshape(-1,2)).reshape(len(F4),-1).max(1);along=np.full(len(qs),-9.);along[Q4]=AL
+no=np.repeat(np.arange(len(out)),[len(o[1]) for o in out]);bt=np.full(len(out),-9.);np.maximum.at(bt,no,along);ib_=np.array([o[2]<0 for o in out])[no];along=np.where(ib_,bt[no],along);fi=0
+i=0;res=[]
 for color,fs,ci in out:
     for f in fs:
-        h=H[i:i+len(f)];i+=len(f);top=h.max()
+        h=H[i:i+len(f)];i+=len(f);al=along[fi];fi+=1;h=np.where((al>h)&(al<h+.12),al,h);top=h.max()
         if top<-5:continue
         h=np.where(h<top-.25,top,h) if len(f)<9 else h;res.append([color,[[round(p[0],3),round(p[1],3),round(float(v)+.03,3)] for p,v in zip(f,h)]])
-gone=np.zeros(len(paint),np.uint8);gone[pid[cand]]=1;gone.tofile(W+f'gone-{NAME}.u8');json.dump(res,open(W+f'new-{NAME}.json','w'));log('old triangles gone',int(gone.sum()),'new pieces',len(res),'triangles',sum(len(f)-2 for _,f in res))
+# ---- small bumps in a straight kerb, where a driveway was taken away: the footpath and the kerb go straight on
+slab=np.fromfile(W+'slab.f32','f4').reshape(-1,3,3).astype(float);slab=slab[near(slab)]
+if len(slab):draw(slab[:,:,:2],16)
+fix=[];wipe=[];M1=61
+for c in C+build(lambda r:r==1):
+    m=int(c['len']/.5)+1
+    if m<M1:continue
+    x=np.linspace(0,c['len'],m);q=np.c_[np.interp(x,c['s'],c['p'][:,0]),np.interp(x,c['s'],c['p'][:,1])];t=np.c_[np.interp(x,c['s'],c['t'][:,0]),np.interp(x,c['s'],c['t'][:,1])];t/=np.hypot(*t.T)[:,None];nn=np.c_[-t[:,1],t[:,0]];w=np.arange(0,30.01,RES)
+    for sd in(1,-1):
+        n_=nn*sd;g=(look(q[:,None]+n_[:,None]*w[None,:,None])&1)>0;g[:,:8]|=g[:,8:9];e=np.where(g.all(1),np.nan,np.argmin(g,1)*RES);far=np.isnan(e)|~g[:,0];e2=np.where(far,1e3,e)
+        base=median_filter(e2,61,mode='nearest');ok=(base<29)&(base>1.6);base=uniform_filter1d(base,9,mode='nearest');up=ok&(e2-base>.3);k=np.where(np.diff(np.r_[0,up.astype(int),0]))[0].reshape(-1,2).tolist();j_=[]
+        for a,b in k:
+            if j_ and a-j_[-1][1]<8:j_[-1][1]=b
+            else:j_.append([a,b])
+        for a,b in j_:
+            dep=(e2-base)[a:b].max()
+            if b-a>40 or dep>7 or a<4 or b>m-5:continue
+            a-=3;b=min(b+3,m-1);a=max(a,0);base=base-(RES if not c.get('sh%d'%sd) else 0);c['sh%d'%sd]=1;J=np.arange(a,b+1);cc=q[J]+n_[J]*base[J,None]
+            u_=np.arange(max(2.2,dep+.6),9,.4);bey=(look(cc[:,None]+n_[J][:,None]*u_[None,:,None])&1)>0
+            if bey.mean()>.03 or np.abs(np.diff(base[J])).max()>.12:stat['open']+=1;continue
+            # only where the street has a footpath on both sides of the bump
+            sides=[look(q[i]+n_[i]*(base[i]+1.1)) for i in(max(a-4,0),min(b+4,m-1))]
+            if not all(v&16 for v in sides) or kept(cc,False).any():stat['no footpath']+=1;continue
+            stat['bump']+=1;d_=1.95 if dep<1.6 else dep+.45;i=J[::6].tolist()
+            if i[-1]!=b:i.append(b)
+            for f_,g_ in zip(i,i[1:]):
+                pt=lambda i_,o:q[i_]+n_[i_]*(base[i_]+o);side_=lambda o0,o1,z0,z1,col:fix.append([col,[(*pt(f_,o0),z0),(*pt(g_,o0),z0),(*pt(g_,o1),z1),(*pt(f_,o1),z1)]])
+                side_(-.24,0,.132,.132,10);side_(0,.2,.305,.305,10);side_(.2,d_,.27,.27,10);side_(0,0,.05,.305,10);wipe.append(np.array([pt(f_,-.6),pt(g_,-.6),pt(g_,d_+.3),pt(f_,d_+.3)]));l_=np.array([pt(f_,-S['edgeAt']-.075),pt(g_,-S['edgeAt']-.075),pt(g_,-S['edgeAt']+.075),pt(f_,-S['edgeAt']+.075)]);fix.append([S['white'],[(*v,None) for v in l_]])
+for col_,p_ in fix:
+    if p_[0][2] is None:h=ground(np.array([v[:2] for v in p_])).max();p_=[(v[0],v[1],h+.03) for v in p_]
+    a2=sum(p_[i][0]*p_[(i+1)%4][1]-p_[(i+1)%4][0]*p_[i][1] for i in range(4));p_=p_ if a2>=0 else p_[::-1];res.append([col_,[[round(float(v),3) for v in v_] for v_ in p_]])
+log(dict(stat))
+gone=np.zeros(len(paint),np.uint8);gone[pid[cand]]=1
+if wipe:
+    e_=np.where((info[:,2]<16)&~zeb[comp]&~vr&(info[:,4]==0))[0];gone[pid[e_[np.unique(sh.STRtree(sh.make_valid(sh.polygons(np.array(wipe)))).query(sh.points(mc[e_]),'intersects')[0])]]]=1
+if dropbox:gone[pid[np.isin(comp,np.concatenate(dropbox))]]=1
+gone.tofile(W+f'gone-{NAME}.u8');json.dump(res,open(W+f'new-{NAME}.json','w'));log('old triangles gone',int(gone.sum()),'new pieces',len(res),'triangles',sum(len(f)-2 for _,f in res))
