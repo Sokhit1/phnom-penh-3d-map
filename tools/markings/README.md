@@ -16,3 +16,9 @@ To build again, with the map data from before this change (commit f99bf19) in `O
 Step 2 also removes the asphalt of service lanes that do not exist as streets, and closes the kerb and footpath there. It needs numpy and shapely 2.1. The new marking chunks carry `plan:1`, so `src/map/junctions.js` leaves them as they are.
 
 The still 2D pictures in `data/2d` were made earlier and still show the old markings.
+
+## Streets outside the pilot area
+
+`streets.mjs` redraws single streets from their middle line and width, with the same standard sizes. Zebras, yellow boxes and kerb lines stay as they are. From `tools/`: `node markings/streets.mjs`. It writes `src/map/redrawData.js`, which `src/map/redraw.js` puts into the tiles while they load. The tiles in `data/` do not change. Lane counts and arrows are estimates from the road width, not a survey.
+
+Done so far: Street 182 × Street 161.

@@ -1582,12 +1582,14 @@ function subtract(face,edges){
   return keep;
 }
 
-export function trimDrives(tile,areas=cuts){
+export {regions};
+/** road: cut the asphalt too. paint: cut the painted lines (not those of an edited plan). */
+export function trimDrives(tile,areas=cuts,{road=true,paint:lines=areas===interiors}={}){
   const v=new Uint16Array(tile.vert),extra=[],indices=[];
   let changed=false;
   for(const c of tile.list){
-    const paint=areas===interiors&&c.cls==='mark'&&!c.plan;
-    if(c.cls!=='road'&&!paint)continue;
+    const paint=lines&&c.cls==='mark'&&!c.plan;
+    if(!(road&&c.cls==='road')&&!paint)continue;
     const [x,y,,X,Y]=c.b,local=areas.filter(q=>overlaps(q,x,y,X,Y));
     if(!local.length)continue;
     const [ox,oy]=c.o,s=c.s[0];
