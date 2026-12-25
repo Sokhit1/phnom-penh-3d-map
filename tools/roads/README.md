@@ -8,7 +8,7 @@ All sizes, colours and their sources are in `style.json`. Change a number there,
 1. `node roads/1_dump.mjs WORK SOURCE` writes the asphalt, medians and old paint as the map shows them.
 2. `python3 roads/2_streets.py SEGMENTS.pkl WORK` writes the middle lines (Overture Maps, release 2026-12-16.0, © OpenStreetMap contributors).
 3. `python3 roads/3_plan.py WORK all` measures widths, counts lanes and plans the new paint, yellow boxes, kerb bumps to close and bends to round. It needs about 6 GB of memory and 4 minutes.
-   Then `python3 roads/3_zebras.py WORK` draws the zebras of the checked crossings again with equal bars (sites and sizes in `style.json`, under zebras).
+   Then `python3 roads/3_zebras.py WORK` closes holes in zebras where the road has asphalt, and parts zebras that touch at a corner (sizes in `style.json`, under zebras).
    Then `python3 roads/3_bends.py WORK` cuts the outer corners of the bends out of the asphalt.
 4. `node roads/4_bake.mjs WORK SOURCE` writes the tiles in `data/d` and `data/g`. Changed tiles have `done:1` and skip the repair steps in `decode.js`.
 5. `python3 roads/5_lights.py WORK [SITE ...]` finds the place of every traffic light, then `node roads/6_lights.mjs WORK SOURCE` draws every light and camera model once and adds the places to `data/instances.bin`. Sources are in `style.json`, under lights.
@@ -20,7 +20,7 @@ All sizes, colours and their sources are in `style.json`. Change a number there,
    Named streets, alleys and roads with two entrances stay. `WORK/grounds-roads.json` lists them, and the removed ones. The closed end of Street 118 behind the Peace Palace was removed by hand: OpenStreetMap marks it as a service road without public access.
 9. `node roads/10_doubles.mjs` takes the older traffic lights, walk lights, lamps and bollards of the pilot area away where step 5 put newer ones. Run it again after `pilot/3_pack.mjs` or `6_lights.mjs`.
 
-Not touched: zebras at crossings that are not in that list, bridges, small streets, the pilot area and the junction in `detailJunction.js`.
+Not touched: other zebras, bridges, small streets, the pilot area and the junction in `detailJunction.js`.
 `hand.js` and `handData.js` hold Street 182 × Street 161, which was drawn by hand with `tools/markings/streets.mjs`.
 Old paint under or beside new paint goes, also the lines and boxes that were drawn from photos (tags `vr:`). A yellow box that a zebra would cross is left out.
 The lane count is an estimate from the width. The pictures of the 2D fallback (`build/6_flat.mjs`) still show the old paint.

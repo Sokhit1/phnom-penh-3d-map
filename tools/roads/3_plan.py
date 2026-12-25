@@ -457,9 +457,9 @@ for ci,c in enumerate(C):
             if not t['top']:return 0
             r=at(c['rk'],b if end else a);return 1 if t['top']>r or t['end'] and t['top']>=r or (t.get('z0' if end else 'z1')) else 0
         sa,sb=stops(x0,0),stops(x1,1);bl=b-a;zone=lambda k:min({2:S['solidLights'],1:S['solidStop'],0:0}[k],bl*.4)
-        # at checked crossings (style.json, zebras) stopGap counts to the edge of the stop line, elsewhere to its middle
-        gap=lambda v:S['stopGap']+(S['stopW']/2 if any(math.hypot(np.interp(v,c['s'],c['p'][:,0])-x,np.interp(v,c['s'],c['p'][:,1])-y)<d for x,y,d in S['zebras']['sites']) else 0)
-        ba,bb=x0[2].get('b1',0),x1[2].get('b0',0);ga=gap(a) if x0[2].get('z1') else 0;gb=gap(b) if x1[2].get('z0') else 0;A=a+ga;B=b-gb
+        # stopGap counts to the edge of the stop line
+        gap=S['stopGap']+S['stopW']/2
+        ba,bb=x0[2].get('b1',0),x1[2].get('b0',0);ga=gap if x0[2].get('z1') else 0;gb=gap if x1[2].get('z0') else 0;A=a+ga;B=b-gb
         lo=lambda o:A+ba*o;hi=lambda o:B+bb*o;one=c['one'];kb=S['kerb']
         use=(2*h if one else h)-kb-(kb if one else 0);n=np.clip(np.floor(use/S['minLane']),1,S['maxLanes']).astype(int);n=grey_opening(n,min(17,len(i)),mode='nearest')
         if b-a<30 and not one:n[:]=1

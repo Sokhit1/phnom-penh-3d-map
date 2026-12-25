@@ -6,7 +6,8 @@
     "lane": "3.5 m vehicle lane: National Road 1 design, JICA report 11785474. minLane is an estimate for city streets",
     "box": "diagonals 0.20: Singapore LTA drawing SDRE14-8 RMS 1. The crossed pattern follows the box at Monivong x Sihanouk (detailJunction.js). boxGrid and boxZebra are estimates",
     "colours and types": "MPWT repainting of Monivong Boulevard, November 2026: yellow in the middle, white between lanes",
-    "solid, arrow, stopGap": "estimates"
+    "stopGap": "clear distance from stop line to zebra, at least 1.2: MUTCD (United States), stop lines, 4 feet",
+    "solid, arrow": "estimates"
   },
   "white": 12, "yellow": 13, "boxColor": 16,
   "lineW": 0.15, "double": 0.15,
@@ -15,9 +16,8 @@
   "lane": 3.5, "minLane": 3.15, "maxLanes": 5, "plainBelow": 5.6, "kerb": 0.45, "edgeAt": 0.23,
   "boxEdge": 0.2, "boxLine": 0.2, "boxGrid": 2.5, "boxZebra": 0.7, "boxKerb": 0.6,
   "zebras": {
-    "about": "Zebras drawn again with equal bars, in metres. sites: x, y and radius of the checked crossings. bar and gap: bars 0.30 to 0.60 wide, gaps 0.30 to 1.50 and not more than 2.5 bars, equal sizes in one zebra: MUTCD (United States) 11th edition, 3C.05 and 3C.06. No Cambodian number was found. corner is an estimate. old and hole only help to find the older bars",
-    "sites": [[-187, -1114, 34]],
-    "bar": 0.5, "gap": 0.5, "corner": 0.9, "old": [3.5, 4.5], "hole": 4.5
+    "about": "Zebras, in metres. bar and gap for a zebra that is drawn again: bars 0.30 to 0.60 wide, gaps 0.30 to 1.50 and not more than 2.5 bars, equal sizes in one zebra: MUTCD (United States) 11th edition, 3C.05 and 3C.06. No Cambodian number was found. corner (room between two zebras) and least (bars that a zebra keeps) are estimates. hole: the widest hole that is closed",
+    "bar": 0.5, "gap": 0.5, "corner": 0.55, "least": 5, "hole": 4.5
   },
   "solidLights": 30, "solidStop": 15,
   "lights": {
