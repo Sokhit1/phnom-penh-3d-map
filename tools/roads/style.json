@@ -34,5 +34,10 @@
     "treeStep": 10.5, "treeFromKerb": 1.5, "lampStep": 27, "lampFromKerb": 0.55, "gaps": 0.12,
     "treeFromPole": 5, "lampFromPole": 3, "lampFromTree": 2.5,
     "kinds": {"mahogany": {"crown": 3.7, "size": [0.8, 1.15]}, "frangipani": {"crown": 1.95, "size": [0.85, 1.2]}}
+  },
+  "grounds": {
+    "about": "Building grounds, in metres. area: the centre with raised footpaths, and the area of the street trees. footpaths: where the map has raised footpaths. keepOut: the pilot area and the junction drawn from photos. alsoRemove: a point on each named road that goes too: the closed end of Street 118 behind the Peace Palace. alsoKeep: a road that lies inside the asphalt of Russian Boulevard.",
+    "area": [[-2310, -1290, 910, 1130], [-1900, -2300, 1500, 1500]], "footpaths": [-2296, -1276, 896, 1116],
+    "keepOut": [[130, -1500, 1290, -600]], "keepOutRound": [[-377, 170, 45]], "alsoRemove": [[-773, 478]], "alsoKeep": [[-2132, 477]]
   }
 }

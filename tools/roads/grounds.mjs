@@ -6,6 +6,8 @@ await D.ready;const [mode,W,SRC]=process.argv.slice(2),OUT=new URL('../../data/'
 const files=['g','o','d'].flatMap(s=>fs.readdirSync(`${SRC}/${s}`).sort().map(f=>[s,f.slice(0,-4)])),read=async(s,id)=>D.chunks(await D.unpack(fs.readFileSync(`${SRC}/${s}/${id}.bin`)));
 const each=(t,f)=>{const v=new Uint16Array(t.vert);for(const c of t.list)for(let j=c.first;j<c.first+c.count;j+=3)f(c,v[4*t.index[j]+3],[0,1,2].map(q=>{const i=4*t.index[j+q];return [c.o[0]+v[i]*c.s[0],c.o[1]+v[i+1]*c.s[0],c.o[2]+v[i+2]*c.s[1]]}))};
 if(mode==='dump'){const pos=[],info=[];for(const [k,[s,id]] of files.entries())each(await read(s,id),(c,m,p)=>{if(mine(c,m)){for(const q of p)pos.push(q[0],q[1],q[2]);info.push(k,m)}});
+  // the ground file has asphalt too, for example in the middle of some boulevards; it is only read, never changed
+  const B=D.base(await D.unpack(fs.readFileSync(SRC+'/base.bin'))),low=[];for(let j=0;j<B.n;j+=3)if(B.col[j]===2||B.col[j]===354)for(let k=0;k<9;k++)low.push(B.pos[3*j+k]);fs.writeFileSync(W+'/ground-base.f32',new Float32Array(low));
   fs.writeFileSync(W+'/ground.f32',new Float32Array(pos));fs.writeFileSync(W+'/ground.i32',new Int32Array(info));fs.writeFileSync(W+'/ground.json',JSON.stringify(files));console.log(info.length/2,'triangles in',files.length,'tiles')}
 else{const plan=JSON.parse(fs.readFileSync(W+'/grounds.json')),swap=new Map(plan.swap),ix=JSON.parse(fs.readFileSync(OUT+'index.json'));let n=0,used=0,before=0,after=0;
   for(const [k,[s,id]] of files.entries()){const t=await read(s,id),groups=new Map(),was=used;each(t,(c,m,p)=>{if(!groups.has(c))groups.set(c,[]);const g=groups.get(c);if(mine(c,m)){const l=swap.get(n++);if(l){used++;for(const q of l)g.push([m,q]);return}}g.push([m,p])});
