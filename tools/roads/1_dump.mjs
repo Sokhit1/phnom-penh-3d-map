@@ -12,4 +12,8 @@ for(const f of fs.readdirSync(DATA+'/d')){const t=names.push(f.slice(0,-4))-1;ea
 const med=D.instances(await get('instances.bin')).find(s=>s.name==='median');
 fs.writeFileSync(W+'slab.f32',new Float32Array(slab));fs.writeFileSync(W+'road.f32',new Float32Array(road));fs.writeFileSync(W+'road.i32',new Int32Array(cell));fs.writeFileSync(W+'paint.f32',new Float32Array(paint));fs.writeFileSync(W+'paint.i32',new Int32Array(info));fs.writeFileSync(W+'median.f32',med.inst);
 const {junctionSites}=await import('../../src/map/junctions.js');
+// roofs near these junctions, so that no traffic light stands in a building
+const roofs=[];for(const f of fs.readdirSync(DATA+'/h')){const r=D.houses(await get('h/'+f)),v=new Int16Array(r.vert);for(const c of r.cells){const near=junctionSites.filter(s=>Math.abs(s[0]-c.x)<560&&Math.abs(s[1]-c.y)<560);if(near.length)for(let j=c.at[0];j<c.at[2];j+=3){
+  const p=[0,1,2].flatMap(q=>{const i=4*r.index[j+q];return [c.x+v[i]/32,c.y+v[i+1]/32]});if(near.some(s=>Math.hypot(p[0]-s[0],p[1]-s[1])<120))roofs.push(p)}}}
+fs.writeFileSync(W+'roofs.json',JSON.stringify(roofs));
 fs.writeFileSync(W+'names.json',JSON.stringify({names,tags,sites:junctionSites}));console.log(road.length/9,'asphalt',paint.length/9,'paint',med.count,'medians',tags);

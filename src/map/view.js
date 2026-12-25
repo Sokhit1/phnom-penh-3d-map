@@ -31,7 +31,7 @@ export class MapView extends Motion{
     const s=one('instances.bin','instances').then(list=>{this.sets=list.map(s=>this.group(s));this.draw()});
     await b;await Promise.all([l,s])}
   group(s){const rows=Array.from({length:s.count},(_,i)=>{const o=9*i,x=s.inst[o],y=s.inst[o+1];return {i,k:Math.floor(x/800)+','+Math.floor(y/800),x,y,f:s.flag[i]}}).sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:a.f-b.f),data=new Float32Array(9*s.count),cells=[];
-    rows.forEach((r,n)=>{let c=cells[cells.length-1];if(!c||c.k!==r.k)cells.push(c={k:r.k,x:Math.floor(r.x/800)*800,y:Math.floor(r.y/800)*800,first:n,n:0,plain:0,b:[1e9,1e9,0,-1e9,-1e9,7]});c.n++;if(!r.f)c.plain++;
+    rows.forEach((r,n)=>{let c=cells[cells.length-1];if(!c||c.k!==r.k)cells.push(c={k:r.k,x:Math.floor(r.x/800)*800,y:Math.floor(r.y/800)*800,first:n,n:0,plain:0,b:[1e9,1e9,0,-1e9,-1e9,8.5]});c.n++;if(!r.f)c.plain++;
       c.b[0]=Math.min(c.b[0],r.x-7);c.b[1]=Math.min(c.b[1],r.y-7);c.b[3]=Math.max(c.b[3],r.x+7);c.b[4]=Math.max(c.b[4],r.y+7);
       const o=9*r.i;for(let k=0;k<9;k++)data[9*n+k]=s.inst[o+k];data[9*n]-=c.x;data[9*n+4]-=c.x;data[9*n+1]-=c.y;data[9*n+5]-=c.y});
     return {name:s.name,mesh:this.r.instanced(s,data),cells}}
