@@ -12,7 +12,7 @@ All sizes, colours and their sources are in `style.json`. Change a number there,
 4. `node roads/4_bake.mjs WORK SOURCE` writes the tiles in `data/d` and `data/g`. Changed tiles have `done:1` and skip the repair steps in `decode.js`.
 5. `python3 roads/5_lights.py WORK [SITE ...]` finds the place of every traffic light, then `node roads/6_lights.mjs WORK SOURCE` draws every light and camera model once and adds the places to `data/instances.bin`. Sources are in `style.json`, under lights.
 6. `python3 roads/7_signs.py WORK [SITE ...]` draws the traffic signs and finds their places. Run it before `6_lights.mjs`, which writes lights and signs together. Without SITE it does the whole city. Now the map has the whole city.
-7. `python3 roads/8_trees.py WORK ID NAME X0 Y0 X1 Y1` finds places for street trees and street lights along one street, then `node roads/9_trees.mjs WORK ID` writes them to `data/p/ID.bin`. The models are the ones of the pilot area. Now only Norodom Boulevard north of the pilot area is done: `norodom នរោត្តម 60 -640 700 1040`.
+7. `python3 roads/8_trees.py WORK` finds places for street trees and street lights along the big boulevards of the centre (area and rules in `style.json`, under trees), then `node roads/9_trees.mjs WORK` writes them to `data/p/street_I_J.bin`, one file for each 1200 m square. The models are the ones of the pilot area.
 
 Not touched: zebras, bridges, small streets, the pilot area and the junction in `detailJunction.js`.
 `hand.js` and `handData.js` hold Street 182 × Street 161, which was drawn by hand with `tools/markings/streets.mjs`.

@@ -17,7 +17,7 @@ class Around:
         z=[]
         for t in a.map.land[a.map.lands.query(sh.Point(p),'intersects')]:
             u,v=np.linalg.lstsq(np.stack([t[1,:2]-t[0,:2],t[2,:2]-t[0,:2]],1),p-t[0,:2],rcond=None)[0];z.append(t[0,2]+u*(t[1,2]-t[0,2])+v*(t[2,2]-t[0,2]))
-        return float(max(z))
+        return float(max(z,default=-9))
     def house(a,p):return a.houses.distance(sh.Point(p)) if not a.houses.is_empty else 99.
     def edge(a,p,r,far=14.):
         """metres from p to the road edge on the right"""

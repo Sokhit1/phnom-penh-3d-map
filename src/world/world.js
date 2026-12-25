@@ -85,12 +85,12 @@ export class World{
   chunk(m,k,l){this.part(m,k.o[0],k.o[1],k.o[2],k.s[0],k.s[1],l?l[0]:k.first,l?l[1]:k.count)}
   many(o,x,y,first,n){if(!n)return;this.use(o);const gl=this.r.gl,E=this.v.cam.eye;gl.uniform3f(this.u.uOff,x-E[0],y-E[1],-E[2]);gl.bindBuffer(gl.ARRAY_BUFFER,o.rows);for(const [l,c,q] of [[1,4,0],[2,4,16],[3,1,32]])gl.vertexAttribPointer(l,c,gl.FLOAT,false,36,36*first+q);gl.drawElementsInstanced(gl.TRIANGLES,o.m,gl.UNSIGNED_SHORT,0,n);this.count(n*o.m)}
   cls(kind,n,glow=this.dark){this.use(kind);if(this.u.uCls)this.r.gl.uniform1i(this.u.uCls,n);if(this.u['uSpot[0]'])this.r.gl.uniform4fv(this.u['uSpot[0]'],glow)}
-  /** Plants and street objects of an area. seen(box) returns a distance, or -1 */
+  /** Plants and street objects of an area. seen(box) returns a distance, or -1. z.sway: metres per pixel at the nearest tree; from far the map can rest, because the wind is not visible */
   things(seen,shadow){const v=this.v,o=v.opt,k=v.q.plants||0,gl=this.r.gl,E=v.cam.eye;if(!k)return;
-    for(const z of this.zones){if(!z.rows||z.d<0&&!shadow)continue;z.sets.forEach((s,si)=>{
+    for(const z of this.zones){if(!z.rows||z.d<0&&!shadow)continue;if(!shadow)z.sway=9;z.sets.forEach((s,si)=>{
         const green=s.group!=='props';if(green?!o.plants:!(LAMPS.has(s.kind)?o.lamps:o.details))return;if(shadow&&(s.kind==='tuft'||s.kind==='drain'||s.kind==='cover'))return;
         const [d0,d1,reach]=(s.group==='trees'?[110,420,2600]:s.kind==='tuft'?[16,42,42]:s.group==='plants'?[30,95,300]:LAMPS.has(s.kind)?[60,260,900]:[28,70,s.kind==='bollard'?160:120]).map(d=>d*k/this.lens),tall=s.group==='trees'?14:9;
-        for(const [first,n,b,real] of s.cells){const d=seen([b[0]-6,b[1]-6,0,b[2]+6,b[3]+6,tall]);if(d<0||d>reach)continue;const count=green&&!o.plantsEst?real:n;if(!count)continue;
+        for(const [first,n,b,real] of s.cells){const d=seen([b[0]-6,b[1]-6,0,b[2]+6,b[3]+6,tall]);if(d<0||d>reach)continue;if(green&&!shadow)z.sway=Math.min(z.sway,d*v.cam.mpp);const count=green&&!o.plantsEst?real:n;if(!count)continue;
           const far=Math.hypot(Math.max(Math.abs(E[0]-b[0]),Math.abs(E[0]-b[2]))+4,Math.max(Math.abs(E[1]-b[1]),Math.abs(E[1]-b[3]))+4,Math.max(E[2],tall)),bands=shadow?[[d<d0?1:2,0,0]]:[[0,0,d0],[1,d0,d1],[2,d1,reach]].filter(([,a,e])=>d<e&&far>=a);
           for(const [lod,a,e] of bands){const m=this.shape(s.kind,lod);this.use(m);gl.bindBuffer(gl.ARRAY_BUFFER,z.rows[si]);for(const [l,at] of [[4,0],[5,8]]){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,4,gl.SHORT,false,16,16*first+at);gl.vertexAttribDivisor(l,1)}
             gl.uniform3f(this.u.uOff,z.centre[0]-E[0],z.centre[1]-E[1],-E[2]);gl.uniform2f(this.u.uFade,a,shadow||d>=a&&far<e?0:e);gl.drawElementsInstanced(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0,count);this.count(count*m.n)}}})}}
@@ -152,5 +152,5 @@ export class World{
     this.hold(0,b.full);gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,W,H);gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(this.r.empty);this.vao=null;pass(this.post.bright,b.a,b.full,1/W,1/H);
     for(let i=1;i<3;i++){pass(this.post.blur,b.b,b.a.t,i/w,0);pass(this.post.blur,b.a,b.b.t,0,i/h)}gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);pass(this.post.add,null,b.a.t,.62*this.li.night,0);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);this.cur=null}
   /** Moving water and wind keep the picture running while they can be seen */
-  get alive(){const o=this.v.opt,c=this.v.cam;return !document.hidden&&(this.river||o.plants&&this.zones.some(z=>z.rows&&z.d>=0&&z.d*c.mpp<.3))}
+  get alive(){const o=this.v.opt,c=this.v.cam;return !document.hidden&&(this.river||o.plants&&this.zones.some(z=>z.rows&&z.d>=0&&(z.street?z.sway<.1:z.d*c.mpp<.3)))}
 }

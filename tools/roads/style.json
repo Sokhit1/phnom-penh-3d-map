@@ -29,7 +29,8 @@
     "colors": {"red": 329, "blue": 348, "white": 182, "pole": 177, "back": 255}
   },
   "trees": {
-    "about": "Street trees and street lights, in metres. The models are the ones of the pilot area (src/world/models.js). Kinds: round broad trees on footpaths and frangipani in the middle, poles with one curved arm: photos in JICA reports 12389763_01 (page 8) and 12389763_04 (pages 126, 144, 145). fromKerb of trees: 1.5, said by a city official in JICA report 12128831_03. All spacings are the estimates of the pilot area.",
+    "about": "Street trees and street lights, in metres. The models are the ones of the pilot area (src/world/models.js). Kinds: round broad trees on footpaths and frangipani in the middle, poles with one curved arm: photos in JICA reports 12389763_01 (page 8) and 12389763_04 (pages 126, 144, 145). fromKerb of trees: 1.5, said by a city official in JICA report 12128831_03. All spacings are the estimates of the pilot area. area: the part of the city with street trees; minRank 3 = secondary roads and larger; medianWidth: strips between carriageways that get trees.",
+    "area": [-1900, -2300, 1500, 1500], "minRank": 3, "minLength": 500, "medianWidth": [1.6, 14],
     "treeStep": 10.5, "treeFromKerb": 1.5, "lampStep": 27, "lampFromKerb": 0.55, "gaps": 0.12,
     "treeFromPole": 5, "lampFromPole": 3, "lampFromTree": 2.5,
     "kinds": {"mahogany": {"crown": 3.7, "size": [0.8, 1.15]}, "frangipani": {"crown": 1.95, "size": [0.85, 1.2]}}
