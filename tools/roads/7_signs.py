@@ -69,6 +69,7 @@ stops=np.array([s for f in sorted(glob.glob(W+'stops-*.json')) for s in json.loa
 poles=[o[2:4] for o in json.load(open(W+'lights.json'))]+np.fromfile(W+'zebrasigns.f32','f4').reshape(-1,2).tolist();out=[];lost=[]
 def add(kind,p,r,t,far,room=0):
     """right of p at the road edge; room: how many metres it may move back to stay clear of other posts"""
+    if any(o[0]==kind and np.hypot(*(o[1:3]-p))<S['same'] and np.dot(o[3:5],t)>.7 for o in out):return # one sign is enough for this road
     A=Around(M,p,35)
     for back in np.arange(0,room+.1,2):
         q=p-t*back;e=A.edge(q,r)

@@ -11,7 +11,7 @@ All sizes, colours and their sources are in `style.json`. Change a number there,
    Then `python3 roads/3_bends.py WORK` cuts the outer corners of the bends out of the asphalt.
 4. `node roads/4_bake.mjs WORK SOURCE` writes the tiles in `data/d` and `data/g`. Changed tiles have `done:1` and skip the repair steps in `decode.js`.
 5. `python3 roads/5_lights.py WORK [SITE ...]` finds the place of every traffic light, then `node roads/6_lights.mjs WORK SOURCE` draws every light and camera model once and adds the places to `data/instances.bin`. Sources are in `style.json`, under lights.
-6. `python3 roads/7_signs.py WORK [SITE ...]` draws the traffic signs and finds their places. Run it before `6_lights.mjs`, which writes lights and signs together. Without SITE it does the whole city. The map now has only the signs around site 155.
+6. `python3 roads/7_signs.py WORK [SITE ...]` draws the traffic signs and finds their places. Run it before `6_lights.mjs`, which writes lights and signs together. Without SITE it does the whole city. Now the map has the whole city.
 
 Not touched: zebras, bridges, small streets, the pilot area and the junction in `detailJunction.js`.
 `hand.js` and `handData.js` hold Street 182 × Street 161, which was drawn by hand with `tools/markings/streets.mjs`.

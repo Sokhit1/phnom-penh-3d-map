@@ -24,8 +24,8 @@
     "colors": {"pole": 177, "case": 177, "off": 350, "box": 178, "red": 179, "amber": 180, "green": 181, "camera": 182}
   },
   "signs": {
-    "about": "Traffic signs, in metres. Kinds and rules: city sign plans in JICA report 12389763_04 (2024), figures 5.17 to 5.19. Khmer above English on the stop sign: photo in figure 7.22. No Cambodian size was found: size, heights and distances are estimates.",
-    "size": 0.6, "low": 2.1, "lowMiddle": 1.5, "post": 0.076, "fromEdge": 0.6, "before": 40, "apart": 2.5,
+    "about": "Traffic signs, in metres. Kinds and rules: city sign plans in JICA report 12389763_04 (2024), figures 5.17 to 5.19. Khmer above English on the stop sign: photo in figure 7.22. No Cambodian size was found: size, heights and distances are estimates. Heights count from the ground beside the road, which is up to 0.65 lower than the road outside the centre.",
+    "size": 0.6, "low": 2.1, "lowMiddle": 1.5, "post": 0.076, "fromEdge": 0.6, "before": 40, "apart": 2.5, "same": 20,
     "colors": {"red": 329, "blue": 348, "white": 182, "pole": 177, "back": 255}
   }
 }
