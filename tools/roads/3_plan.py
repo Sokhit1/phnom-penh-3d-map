@@ -27,18 +27,17 @@ M=60
 def near(t,m=M):a=t[...,0];b=t[...,1];return (a.max(1)>BOX[0]-m)&(a.min(1)<BOX[2]+m)&(b.max(1)>BOX[1]-m)&(b.min(1)<BOX[3]+m)
 road=road[near(road)];pid=np.where(near(paint))[0];pid=pid if len(pid) else np.array([0]) # a square without old paint still gets lines
 P=paint[pid];info=info[pid];tags=np.array([t or '' for t in names['tags']])[info[:,3]]
-vr=np.char.startswith(tags.astype(str),'vr:');vrT=cKDTree(P[vr].reshape(-1,3)[:,:2]) if vr.any() else None
-def kept(q,photo=True):
+vr=np.char.startswith(tags.astype(str),'vr:')
+def kept(q):
     q=np.asarray(q);r=np.zeros(len(q),bool)
     for a,b,c,d in KEEP_BOX+HAND:r|=(q[:,0]>a)&(q[:,0]<c)&(q[:,1]>b)&(q[:,1]<d)
     for x,y,d in KEEP_ROUND:r|=np.hypot(q[:,0]-x,q[:,1]-y)<d
-    if photo and vrT is not None:r|=vrT.query(q,distance_upper_bound=8)[0]<8
     return r
 # painted pieces: triangles that share corners. A filled bar with a neighbour at its side is part of a zebra
 n=len(P);key=np.c_[np.repeat(info[:,0]*4096+info[:,1],3),np.round(P.reshape(-1,3)[:,:2]*50).astype(np.int64)]
 v=np.unique(key,axis=0,return_inverse=True)[1].ravel();m=v.max()+1
 comp=connected_components(coo_matrix((np.ones(3*n),(np.repeat(np.arange(n),3)+m,v)),shape=(m+n,m+n)),False)[1][m:];comp=np.unique(comp,return_inverse=True)[1];N=comp.max()+1
-u,w=P[:,1,:2]-P[:,0,:2],P[:,2,:2]-P[:,0,:2];area=np.bincount(comp,np.abs(u[:,0]*w[:,1]-u[:,1]*w[:,0])/2)
+u,w=P[:,1,:2]-P[:,0,:2],P[:,2,:2]-P[:,0,:2];triS=np.abs(u[:,0]*w[:,1]-u[:,1]*w[:,0])/2;area=np.bincount(comp,triS)
 q=P[:,:,:2].reshape(-1,2);c3=np.repeat(comp,3);cnt=np.bincount(c3);cen=np.c_[np.bincount(c3,q[:,0]),np.bincount(c3,q[:,1])]/cnt[:,None];z=q-cen[c3]
 sxx,syy,sxy=(np.bincount(c3,z[:,a]*z[:,b]) for a,b in((0,0),(1,1),(0,1)));th=.5*np.arctan2(2*sxy,sxx-syy)
 def extent(x):lo=np.full(N,1e9);hi=-lo;np.minimum.at(lo,c3,x);np.maximum.at(hi,c3,x);return lo,hi
@@ -46,7 +45,7 @@ def extent(x):lo=np.full(N,1e9);hi=-lo;np.minimum.at(lo,c3,x);np.maximum.at(hi,c
 e=P[:,[1,2,0],:2]-P[:,:,:2];l=np.hypot(e[...,0],e[...,1]);o=np.sort(l,1);side=np.argsort(l,1)[:,1];d=e[np.arange(n),side];first=np.full(N,-1);first[comp[::-1]]=np.arange(n)[::-1]
 two=np.bincount(comp)==2;th[two]=np.arctan2(d[first[two],1],d[first[two],0])
 a0,a1=extent(z[:,0]*np.cos(th)[c3]+z[:,1]*np.sin(th)[c3]);b0,b1=extent(z[:,1]*np.cos(th)[c3]-z[:,0]*np.sin(th)[c3]);L,Wd=a1-a0,b1-b0
-sw=Wd>L;L,Wd=np.where(sw,Wd,L),np.where(sw,L,Wd);th=np.where(sw,th+np.pi/2,th);col=np.zeros(N,int);col[comp]=info[:,2]
+sw=Wd>L;L,Wd=np.where(sw,Wd,L),np.where(sw,L,Wd);th=np.where(sw,th+np.pi/2,th);short=L<15;col=np.zeros(N,int);col[comp]=info[:,2]
 bar=np.isin(col,(12,14))&(L>1.6)&(L<7.5)&(Wd>.3)&(Wd<.95)&(area/(L*Wd)>.85);ib=np.where(bar)[0];t=cKDTree(cen[ib]);zeb=np.zeros(N,bool)
 for i,j in t.query_pairs(1.9):
     a,b=ib[i],ib[j];r=cen[b]-cen[a];g=(th[b]-th[a]+np.pi/2)%np.pi-np.pi/2
@@ -120,7 +119,7 @@ for e_ in E:
             if abs(l1-l2)>.8 or min(l1,l2)<1.5:bends['uneven']+=1;continue
             if (sd>0)==(g>0):l1-=.04;l2-=.04
             Kc=cross2(q+na*sd*l1,a,q+nb*sd*l2,b);out_=(sd>0)!=(g>0);A_,B_=Kc-a*T,Kc+b*T;bis=(b-a);bis/=np.hypot(*bis) # points into the bend
-            if any(np.hypot(*(Kc-x))<8 for x in corners[-60:]) or kept(Kc[None],False)[0]:continue
+            if any(np.hypot(*(Kc-x))<8 for x in corners[-60:]) or kept(Kc[None])[0]:continue
             ar=arc(A_,Kc,B_,T);edge_=np.concatenate([A_+(Kc-A_)*np.linspace(0,1,9)[:,None],Kc+(B_-Kc)*np.linspace(0,1,9)[1:,None]]);nn_=np.r_[np.repeat([na*sd],9,0),np.repeat([nb*sd],8,0)];outside=look(edge_+nn_*.9);inside=look(edge_-nn_*.6)
             if ((outside&1)>0).any() or ((inside&1)==0).any() or ((outside&48)>0).any() or ((inside&32)>0).any():bends['busy']+=1;continue
             at_=TT.query(sh.Point(q),'intersects')
@@ -371,15 +370,20 @@ def boxlines(B):
         l=np.hypot(*(b-a));m=max(1,int(math.ceil(l/8)));u=(b-a)/l;n_=np.array([-u[1],u[0]])*w/2
         for j in range(m):x,y=a+u*l*j/m,a+u*l*(j+1)/m;F.append([tuple(x-n_),tuple(y-n_),tuple(y+n_),tuple(x+n_)])
     return F
-bx=np.where(box&(np.bincount(comp,vr)==0)&(np.bincount(comp,info[:,4])==0))[0];boxes=[];dropbox=[]
+# boxes and lines drawn from photos (tags vr:) are replaced too, or they show a second time beside the new ones
+bx=np.where(box&(np.bincount(comp,info[:,4])==0))[0];boxes=[];dropbox=[]
 if len(bx):
     g=connected_components(coo_matrix((np.ones(len(e:=cKDTree(cen[bx]).query_pairs(9,output_type='ndarray'))),(e[:,0],e[:,1])),shape=(len(bx),)*2),False)[1]
     for k in range(g.max()+1):
         m=bx[g==k];c0=np.average(cen[m],axis=0,weights=area[m]+1e-6)
-        if kept(c0[None],False)[0] or not(BOX[0]<=c0[0]<BOX[2] and BOX[1]<=c0[1]<BOX[3]):continue
+        if kept(c0[None])[0] or not(BOX[0]<=c0[0]<BOX[2] and BOX[1]<=c0[1]<BOX[3]):continue
         B=crossing(c0);old=sh.MultiPoint(P[np.isin(comp,m)][:,:,:2].reshape(-1,2)).convex_hull.area
+        if B is not None and sh.contains_xy(B.buffer(-1),cen[zeb]).sum()>3: # a zebra runs through it: no box at all
+            dropbox.append(m);stat['box on zebra']+=1;print('box on zebra',c0.round());continue
         if B is None or B.area<old*.9:stat['box kept']+=1;print('box kept',c0.round(),round(old),B and round(B.area));continue
-        boxes.append((B,k));dropbox.append(m);stat['box']+=1
+        dropbox.append(m)
+        if any(B.intersection(b).area>.3*min(B.area,b.area) for b,_ in boxes):stat['same box']+=1;print('same box',c0.round());continue # two old boxes at one crossing
+        boxes.append((B,k));stat['box']+=1
         i0,j0,i1,j1=[int(v) for v in((B.bounds[0]-OX)//TILE,(B.bounds[1]-OY)//TILE,(B.bounds[2]-OX)//TILE,(B.bounds[3]-OY)//TILE)]
         draw([np.array(B.buffer(.3,join_style='mitre').exterior.coords)[:-1]],4);out.append((S['boxColor'],boxlines(B),-1))
 def arrow(t,x,y,a):
@@ -519,11 +523,13 @@ for c in C:
     if 'X' not in c:continue
     m=c['mid'];h=median_filter(c['hw'],min(11,len(m)//2*2+1),mode='nearest')-.5
     A=c['p']+c['n']*(m+h)[:,None];B=c['p']+c['n']*(m-h)[:,None];k=np.where((h[1:]>.8)&(h[:-1]>.8)&((median_filter(np.isnan(c['L']-c['R']).astype(int),11,mode='nearest')<1)|np.any([(c['s']>x[0])&(c['s']<x[1]) for x in c['X']]+[np.zeros(len(c['s']),bool)],0))[1:])[0];quads.append(np.stack([A[k],A[k+1],B[k+1],B[k],A[k]],1))
-quads=np.concatenate(quads);QT=sh.STRtree(sh.make_valid(sh.polygons(quads)));mc=P[:,:,:2].mean(1);cand=np.where(~zeb[comp]&(info[:,2]<16)&~vr&(info[:,4]==0))[0];hit=np.unique(QT.query(sh.points(mc[cand]),'intersects')[0]);cand=cand[hit]
+quads=np.concatenate(quads);QT=sh.STRtree(sh.buffer(sh.make_valid(sh.polygons(quads)),.3));mc=P[:,:,:2].mean(1);cand=np.where(~zeb[comp]&(info[:,2]<16)&(info[:,4]==0))[0];hit=np.unique(QT.query(sh.points(mc[cand]),'intersects')[0]);cand=cand[hit]
 r=np.arange(8)*np.pi/4;inner=((look(mc[cand][:,None]+.6*np.c_[np.cos(r),np.sin(r)][None])&1)>0).all(1);cand=cand[inner&~kept(mc[cand])]
+# a short piece goes as a whole: half an old arrow or hatch line would stay behind as a spike
+most=np.bincount(comp[cand],triS[cand],len(area))>.3*area;cand=np.union1d(cand,np.where((most&short&~zeb)[comp]&(info[:,2]<16)&(info[:,4]==0)&~kept(mc))[0])
 left=np.setdiff1d(np.where(~np.char.startswith(tags.astype(str),"before")&~zeb[comp]&(info[:,2]<16)&kept(mc))[0],cand);draw(P[left][:,:,:2],8)
 # ---- drop paint that is off the asphalt, on a zebra, in a kept area or across another main street
-ctr=np.array([np.mean([p for f in o[1] for p in f],0) for o in out]);bad=kept(ctr,False)
+ctr=np.array([np.mean([p for f in o[1] for p in f],0) for o in out]);bad=kept(ctr)
 bad|=(ctr[:,0]<BOX[0])|(ctr[:,0]>BOX[2])|(ctr[:,1]<BOX[1])|(ctr[:,1]>BOX[3])
 pts=[np.array([p for f in o[1] for p in f]+[np.mean(f,0) for f in o[1]]) for o in out];k=np.repeat(np.arange(len(out)),[len(p) for p in pts]);g=look(np.concatenate(pts));off_=np.bincount(k,(g&1)==0,len(out))/np.bincount(k);bad|=off_>.26;isbox=np.array([o[2]<0 for o in out]);bad&=~isbox;hit=np.bincount(k,(g&12)>0,len(out))>0;bad|=hit&~isbox
 a,b=CT.query(sh.points(ctr),'within')
@@ -569,7 +575,7 @@ for c in C+build(lambda r:r==1):
             if bey.mean()>.03 or np.abs(np.diff(base[J])).max()>.12:stat['open']+=1;continue
             # only where the street has a footpath on both sides of the bump
             sides=[look(q[i]+n_[i]*(base[i]+1.1)) for i in(max(a-4,0),min(b+4,m-1))]
-            if not all(v&16 for v in sides) or kept(cc,False).any():stat['no footpath']+=1;continue
+            if not all(v&16 for v in sides) or kept(cc).any():stat['no footpath']+=1;continue
             stat['bump']+=1;d_=1.95 if dep<1.6 else dep+.45;i=J[::6].tolist()
             if i[-1]!=b:i.append(b)
             for f_,g_ in zip(i,i[1:]):
@@ -589,6 +595,13 @@ log(dict(stat))
 json.dump(halts,open(W+f'stops-{NAME}.json','w')) # stop lines, from the middle of the road to the kerb; 2: at traffic lights; then 1: this road meets a bigger one. Used by 5_lights.py and 7_signs.py
 gone=np.zeros(len(paint),np.uint8);gone[pid[cand]]=1
 if wipe:
-    e_=np.where((info[:,2]<16)&~zeb[comp]&~vr&(info[:,4]==0))[0];gone[pid[e_[np.unique(sh.STRtree(sh.make_valid(sh.polygons(np.array(wipe)))).query(sh.points(mc[e_]),'intersects')[0])]]]=1
+    e_=np.where((info[:,2]<16)&~zeb[comp]&(info[:,4]==0))[0];gone[pid[e_[np.unique(sh.STRtree(sh.make_valid(sh.polygons(np.array(wipe)))).query(sh.points(mc[e_]),'intersects')[0])]]]=1
 if dropbox:gone[pid[np.isin(comp,np.concatenate(dropbox))]]=1
+# old lines and boxes that still lie under a new one, whatever area they came from: they would show twice
+if res:
+    NT=sh.STRtree(sh.make_valid(np.array([sh.Polygon([q[:2] for q in f]) for _,f in res])))
+    o_=np.where((gone[pid]==0)&~zeb[comp]&(triS>1e-3)&~np.char.startswith(tags.astype(str),'before'))[0];t_=sh.polygons(P[o_][:,:,:2]);a,b=NT.query(t_,'intersects');cov=np.minimum(np.bincount(a,sh.area(sh.intersection(t_[a],NT.geometries[b])),len(o_)),triS[o_])
+    twice=np.bincount(comp[o_],cov,len(area))>.3*np.maximum(np.bincount(comp[o_],triS[o_],len(area)),1e-6)
+    for B,_ in boxes:twice|=box&sh.contains_xy(B.buffer(1),cen)
+    twice&=~zeb;gone[pid[twice[comp]]]=1;log('under new paint',int(twice.sum()),'pieces')
 gone.tofile(W+f'gone-{NAME}.u8');json.dump(res,open(W+f'new-{NAME}.json','w'));log('old triangles gone',int(gone.sum()),'new pieces',len(res),'triangles',sum(len(f)-2 for _,f in res))
