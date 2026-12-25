@@ -22,5 +22,10 @@
     "cameras": {"about": "Height: figure 12. Turning cameras: 23 of the 26 marks on the map in figure 14 that lie at a crossing with lights (numbers in junctionSites). 196 fixed ones for 115 crossings is about 2 each (Matsuoka, Traffic management project in Phnom Penh).", "height": 8, "arm": 3.2, "perCrossing": 2,
       "turningAt": [4, 21, 23, 31, 47, 48, 52, 54, 60, 62, 63, 65, 66, 67, 111, 112, 120, 139, 158, 162, 172, 173, 174]},
     "colors": {"pole": 177, "case": 177, "off": 350, "box": 178, "red": 179, "amber": 180, "green": 181, "camera": 182}
+  },
+  "signs": {
+    "about": "Traffic signs, in metres. Kinds and rules: city sign plans in JICA report 12389763_04 (2024), figures 5.17 to 5.19. Khmer above English on the stop sign: photo in figure 7.22. No Cambodian size was found: size, heights and distances are estimates.",
+    "size": 0.6, "low": 2.1, "lowMiddle": 1.5, "post": 0.076, "fromEdge": 0.6, "before": 40, "apart": 2.5,
+    "colors": {"red": 329, "blue": 348, "white": 182, "pole": 177, "back": 255}
   }
 }

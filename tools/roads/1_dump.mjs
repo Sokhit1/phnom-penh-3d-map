@@ -9,7 +9,8 @@ const B=D.base(await get('base.bin'));for(let j=0;j<B.n;j+=3)if(ASPHALT.has(B.co
 const tags=[];
 for(const f of fs.readdirSync(DATA+'/d')){const t=names.push(f.slice(0,-4))-1;each(redraw(D.chunks(await get('d/'+f))),(p,m,c,k)=>{if(c.cls==='mark'&&ASPHALT.has(m)&&!c.tag.startsWith('before'))for(const n of p)road.push(n); // new asphalt laid over old lines
   if(c.cls!=='mark'||m<12||m>16)return;let g=tags.indexOf(c.tag);if(g<0)g=tags.push(c.tag)-1;for(const n of p)paint.push(n);info.push(t,k,m,g,c.plan?1:0,c.key.endsWith(',signed')?1:0)})}
-const med=D.instances(await get('instances.bin')).find(s=>s.name==='median');
+const all=D.instances(await get('instances.bin')),zs=all.find(s=>s.name==='sign');fs.writeFileSync(W+'zebrasigns.f32',new Float32Array(Array.from({length:zs.count},(_,i)=>[zs.inst[9*i],zs.inst[9*i+1]]).flat()));
+const med=all.find(s=>s.name==='median');
 fs.writeFileSync(W+'slab.f32',new Float32Array(slab));fs.writeFileSync(W+'road.f32',new Float32Array(road));fs.writeFileSync(W+'road.i32',new Int32Array(cell));fs.writeFileSync(W+'paint.f32',new Float32Array(paint));fs.writeFileSync(W+'paint.i32',new Int32Array(info));fs.writeFileSync(W+'median.f32',med.inst);
 const {junctionSites}=await import('../../src/map/junctions.js');
 // roofs near these junctions, so that no traffic light stands in a building

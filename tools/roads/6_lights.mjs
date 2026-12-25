@@ -1,4 +1,4 @@
-// Traffic lights, step 6: draws every light and camera model once and writes all places into data/instances.bin.
+// Traffic lights and signs, step 6: draws every light and camera model once, takes the signs of 7_signs.py and writes all places into data/instances.bin.
 // Usage, from tools/: node roads/6_lights.mjs WORK SOURCE     run it after 4_bake.mjs. The map repeats each model on the graphics card.
 import fs from 'fs';import {open,save,Pack,version} from '../build/container.mjs';
 const [W,SRC]=process.argv.slice(2),OUT=new URL('../../data/',import.meta.url).pathname,S=JSON.parse(fs.readFileSync(new URL('style.json',import.meta.url))).lights,places=JSON.parse(fs.readFileSync(W+'/lights.json'));
@@ -32,6 +32,7 @@ const camera=turning=>{const m=model(),b=S.mastClear+S.mastLamp/2+.6,C=S.cameras
   const x=-L+.08;m.tube([x,0,C],[x,0,C+.16],.02,.02,GREY,4);m.block([x-.06,-.26,C+.15],[x+.06,.1,C+.27],WHITE);m.block([x-.08,-.33,C+.27],[x+.08,.12,C+.285],WHITE);m.block([x-.045,-.275,C+.165],[x+.045,-.26,C+.255],DARK);
   if(turning){const q=-L+.5;m.tube([q,0,C],[q,0,C-.14],.035,.05,WHITE);m.tube([q,0,C-.14],[q,0,C-.3],.1,.13,WHITE);m.tube([q,0,C-.3],[q,0,C-.38],.115,.1,DARK);m.tube([q,0,C-.38],[q,0,C-.44],.1,.045,DARK)}return m};
 const models={'wide red':mast(S.arm,false,true),'wide green':mast(S.arm,true,true),'mast red':mast(S.arm,false),'mast green':mast(S.arm,true),'short red':mast(S.armShort,false),'short green':mast(S.armShort,true),'post red':post(false),'post green':post(true),camera:camera(false),dome:camera(true)};
+const signs=fs.existsSync(W+'/signs.json')?JSON.parse(fs.readFileSync(W+'/signs.json')):{models:{},places:[]};for(const [n,m] of Object.entries(signs.models)){models['sign '+n]=m;places.push(...signs.places.filter(p=>p[0]===n).map(p=>['sign '+n,0,...p.slice(1)]))}
 const old=open(SRC+'/instances.bin'),P=new Pack(),copy=([o,l])=>P.add(old.data.subarray(o,o+l));
 const sets=old.head.sets.filter(s=>!s.name.startsWith('light')).map(s=>({...s,v:copy(s.v),i:copy(s.i),inst:copy(s.inst),flag:copy(s.flag)}));
 for(const [name,m] of Object.entries(models)){const l=places.filter(p=>p[0]===name);if(!l.length)continue;
