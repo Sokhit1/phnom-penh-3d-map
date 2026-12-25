@@ -308,7 +308,7 @@ def kerbs(q,u):
     return np.array(o)
 def crossing(c0):
     N_=set(cluster(c0,28));arms=[]
-    for nd in N_:
+    for nd in sorted(N_,reverse=True):
         for e,s in node[nd]:
             if E[e]['b' if s>0 else 'a'] in N_:continue
             c=E[e]['c'][::s];l=sh.LineString(c);p=sh.get_coordinates(sh.line_interpolate_point(l,min(l.length,30)))[0]-c0;a=heading(e,s,40)
@@ -403,7 +403,7 @@ def arrow(t,x,y,a):
 def ways(c,x,fwd):
     """directions a car can take after the stop line: l, s, r"""
     q=np.array([np.interp(max(0,min(c['len'],(x[0]+x[1])/2)),c['s'],c['p'][:,k]) for k in(0,1)]);r=max(12,(min(x[1],c['len'])-max(x[0],0))/2+4);i=np.searchsorted(c['s'],x[0] if fwd else x[1]).clip(0,len(c['s'])-1);u=c['t'][i]*(1 if fwd else -1);a0=math.atan2(u[1],u[0]);S_=set();N_={nd for nd in cluster(q,r)}
-    for nd in N_:
+    for nd in sorted(N_,reverse=True):
         for e,s in node[nd]:
             if E[e]['b' if s>0 else 'a'] in N_ or E[e]['one'] and s<0 or E[e]['r']<2 and hw(e)<2.6:continue
             g=turn(heading(e,s,20)-a0)
@@ -457,7 +457,9 @@ for ci,c in enumerate(C):
             if not t['top']:return 0
             r=at(c['rk'],b if end else a);return 1 if t['top']>r or t['end'] and t['top']>=r or (t.get('z0' if end else 'z1')) else 0
         sa,sb=stops(x0,0),stops(x1,1);bl=b-a;zone=lambda k:min({2:S['solidLights'],1:S['solidStop'],0:0}[k],bl*.4)
-        ba,bb=x0[2].get('b1',0),x1[2].get('b0',0);ga=S['stopGap'] if x0[2].get('z1') else 0;gb=S['stopGap'] if x1[2].get('z0') else 0;A=a+ga;B=b-gb
+        # at checked crossings (style.json, zebras) stopGap counts to the edge of the stop line, elsewhere to its middle
+        gap=lambda v:S['stopGap']+(S['stopW']/2 if any(math.hypot(np.interp(v,c['s'],c['p'][:,0])-x,np.interp(v,c['s'],c['p'][:,1])-y)<d for x,y,d in S['zebras']['sites']) else 0)
+        ba,bb=x0[2].get('b1',0),x1[2].get('b0',0);ga=gap(a) if x0[2].get('z1') else 0;gb=gap(b) if x1[2].get('z0') else 0;A=a+ga;B=b-gb
         lo=lambda o:A+ba*o;hi=lambda o:B+bb*o;one=c['one'];kb=S['kerb']
         use=(2*h if one else h)-kb-(kb if one else 0);n=np.clip(np.floor(use/S['minLane']),1,S['maxLanes']).astype(int);n=grey_opening(n,min(17,len(i)),mode='nearest')
         if b-a<30 and not one:n[:]=1

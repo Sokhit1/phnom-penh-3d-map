@@ -14,6 +14,11 @@
   "stopW": 0.4, "stopGap": 1.2, "arrowL": 5, "arrowAt": 8, "arrowAgain": 38,
   "lane": 3.5, "minLane": 3.15, "maxLanes": 5, "plainBelow": 5.6, "kerb": 0.45, "edgeAt": 0.23,
   "boxEdge": 0.2, "boxLine": 0.2, "boxGrid": 2.5, "boxZebra": 0.7, "boxKerb": 0.6,
+  "zebras": {
+    "about": "Zebras drawn again with equal bars, in metres. sites: x, y and radius of the checked crossings. bar and gap: bars 0.30 to 0.60 wide, gaps 0.30 to 1.50 and not more than 2.5 bars, equal sizes in one zebra: MUTCD (United States) 11th edition, 3C.05 and 3C.06. No Cambodian number was found. corner is an estimate. old and hole only help to find the older bars",
+    "sites": [[-187, -1114, 34]],
+    "bar": 0.5, "gap": 0.5, "corner": 0.9, "old": [3.5, 4.5], "hole": 4.5
+  },
   "solidLights": 30, "solidStop": 15,
   "lights": {
     "about": "Traffic lights, in metres. Lamp sizes, clear heights, camera height, places: JICA preparatory survey for the Phnom Penh traffic lights, 2015, report 12184925, section 3-2-2, figures 12 to 14. Shape, two heads on one arm, grey housings, arm lengths and pole thickness: measured by eye on two photos of 2022 in the JICA evaluation, report 1000050488, page 9 of the report.",
