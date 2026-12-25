@@ -40,8 +40,8 @@ float sunlit(vec3 p,vec3 N){if(e_sr.w<=0.)return 1.;vec3 q=p-e_sc.xyz+N*(1.3/(e_
  vec3 s=vec3(u*.5+.5,.5-dot(q,e_dir.xyz)*e_sc.w*.25-.0006);const float t=1.15/2048.;
  float l=texture(uShadow,s)*2.+texture(uShadow,s+vec3(t,t*.4,0.))+texture(uShadow,s+vec3(-t*.4,t,0.))+texture(uShadow,s+vec3(-t,-t*.4,0.))+texture(uShadow,s+vec3(t*.4,-t,0.));
  return mix(l/6.,1.,smoothstep(.86,.985,m));}
-/** light of the street lamps: a picture of all light pools in the detailed area, an even faint glow elsewhere */
-vec3 lamps(vec3 w,vec3 N,float road){if(NIGHT<.02)return vec3(0.);vec2 u=(w.xy-e_zone.xy)/(e_zone.zw-e_zone.xy);vec2 b=step(vec2(0.),u)*step(u,vec2(1.));float in_=b.x*b.y*e_opt.z,l=in_>0.?texture(uLamp,u).r*1.9:0.;l=mix(.16*road,l,in_);
+/** light of the street lamps: a picture of the light pools near the camera, an even faint glow elsewhere */
+vec3 lamps(vec3 w,vec3 N,float road){if(NIGHT<.02)return vec3(0.);vec2 u=(w.xy-e_zone.xy)/(e_zone.zw-e_zone.xy);vec2 b=step(vec2(0.),u)*step(u,vec2(1.));vec2 q=texture(uLamp,u).rg;float in_=b.x*b.y*e_opt.z*q.g,l=q.r*1.9;l=mix(.16*road,l,in_);
  return vec3(1.,.62,.27)*l*NIGHT*(.35+.65*max(N.z,.25))*exp(-max(w.z-3.5,0.)*.30);}
 vec3 lit(vec3 a,vec3 N,vec3 p,vec3 w,float ao,float s,float road){return a*(e_sun.rgb*max(dot(N,e_dir.xyz),0.)*s+mix(e_gnd.rgb,e_sky.rgb,N.z*.5+.5)*ao+lamps(w,N,road));}
 float glint(vec3 N,vec3 v,float k){vec3 h=normalize(e_dir.xyz-v);return pow(max(dot(N,h),0.),k);}

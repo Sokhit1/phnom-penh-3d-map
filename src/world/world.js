@@ -11,7 +11,7 @@ export class World{
     this.env=new Float32Array(56);this.ubo=gl.createBuffer();gl.bindBuffer(gl.UNIFORM_BUFFER,this.ubo);gl.bufferData(gl.UNIFORM_BUFFER,this.env.byteLength,gl.DYNAMIC_DRAW);
     this.pixel=this.texture(null,1,1,{data:new Uint8Array([0,0,0,0])});this.tex={};for(const k of ['noise','lamp','shore','mirror','leaf','sign'])this.tex[k]=this.pixel;
     const n=noisePicture();this.tex.noise=this.texture(null,n.n,n.n,{data:n.d,repeat:true,mips:true,aniso:8});this.shadowTarget();
-    this.shapes={};for(const z of this.zones)z.rows=null;this.near.clear();this.shKey='';this.mir=this.blo=null;this.leafed=this.signed=this.shored=false}
+    this.shapes={};for(const z of this.zones)z.rows=null;this.near.clear();this.shKey='';this.mir=this.blo=null;this.leafed=this.signed=this.shored=false;this.poolKey='';this.lampBox=null}
   program(v,f){const gl=this.r.gl,p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);gl.attachShader(p,o)}gl.linkProgram(p);return {p}}
   /** Asks for the compiler result only when a program is first used, so all programs compile side by side */
   ready(q){if(q.u)return q;const gl=this.r.gl,p=q.p;
@@ -39,6 +39,7 @@ export class World{
   want(cam){const v=this.v,T=v.tiles,o=v.opt,q=v.q,now=performance.now(),flat=cam.fov<.3;
     for(const z of T.ix.zones||[]){let e=this.zones.find(a=>a.id===z.id);if(!e)this.zones.push(e={...z,state:0});const d=e.d=cam.box([z.box[0],z.box[1],0,z.box[2],z.box[3],25]);
       if(e.state===0&&d>=0&&d*cam.mpp<1.6&&q.plants){e.state=1;T.file(z.file,'zone').then(r=>{Object.assign(e,r,{state:2,rows:null});v.draw()}).catch(()=>{e.state=3})}else if(e.state===2&&!e.rows)this.openZone(e)}
+    if(this.li.night>.02)this.pools(cam);
     if(!this.shored){this.shored=true;const im=new Image();im.onload=()=>{const gl=this.r.gl;this.tex.shore=this.texture(im,0,0,{format:[gl.R8,gl.RED],mips:true});this.smallShore(im);v.draw()};im.src=v.base+'shore.png?v='+T.ix.v}
     if(!this.leafed&&this.zones.some(z=>z.rows)){this.leafed=true;this.tex.leaf=this.texture(leafPicture(),0,0,{mips:true,aniso:4})}
     if(o.details&&o.buildings&&q.facade&&!flat)for(const t of T.tiles.values()){if(t.set!=='h'||t.state!==3||t.d<0)continue;t.list.forEach((h,i)=>{
@@ -56,12 +57,17 @@ export class World{
     for(const p of d.bridges){const [x,y]=loc(p);this.lights.push([x,y,['russey','norea','chroy','prek','monivong'].includes(p.id)?620:330,1])}}
   /** Floodlights that reach a chunk: at most four of [x, y, radius, 1 bridge | 2 monument] */
   glow(k){if(k.glow)return k.glow;const near=this.lights.map(l=>[Math.hypot(Math.max(k.b[0]-l[0],0,l[0]-k.b[3]),Math.max(k.b[1]-l[1],0,l[1]-k.b[4])),l]).filter(([d,l])=>d<l[2]).sort((a,b)=>b[1][3]-a[1][3]||a[0]-b[0]).slice(0,4),g=new Float32Array(16);near.forEach(([,l],i)=>g.set(l,4*i));if(this.lights.length)k.glow=g;return g}
-  /** One buffer per kind of object, and the picture of the light pools under all lamps of the area */
-  openZone(z){const gl=this.r.gl,[X0,Y0,X1,Y1]=z.box,W=1024,H=Math.round(W*(Y1-Y0)/(X1-X0)),m=W/(X1-X0);z.rows=z.sets.map(s=>this.r.buf(gl.ARRAY_BUFFER,s.rows));this.shKey='';
-    const k=document.createElement('canvas');k.width=W;k.height=H;const g=k.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,W,H);g.globalCompositeOperation='lighter';
-    const L=z.sets.find(s=>s.kind==='lamp');if(L)for(let i=0;i<L.n;i++){const a=L.rows[8*i+4]/1000,x=(L.rows[8*i]/32+z.centre[0]+Math.cos(a)*1.9-X0)*m,y=(Y1-(L.rows[8*i+1]/32+z.centre[1]+Math.sin(a)*1.9))*m,r=17*m,q=g.createRadialGradient(x,y,0,x,y,r);
-      for(const [s,v] of [[0,.52],[.18,.42],[.4,.20],[.7,.05],[1,0]])q.addColorStop(s,`rgba(255,255,255,${v})`);g.fillStyle=q;g.fillRect(x-r,y-r,2*r,2*r)}
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);this.tex.lamp=this.texture(k,0,0,{format:[gl.R8,gl.RED],mips:true});gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);this.lampBox=z.box}
+  /** One buffer per kind of object */
+  openZone(z){const gl=this.r.gl;z.rows=z.sets.map(s=>this.r.buf(gl.ARRAY_BUFFER,s.rows));this.shKey='';this.poolKey=''}
+  /** Picture of the light pools under the lamps near the camera: red = light, green = where lamps are known. Drawn again only after a long move. */
+  pools(cam){const R=750,W=1024,G=300,f=cam.free||cam,cx=Math.round(f.x/G)*G,cy=Math.round(f.y/G)*G,X0=cx-R,Y1=cy+R,m=W/(2*R),key=cx+','+cy;if(key===this.poolKey)return;const gl=this.r.gl;
+    const near=this.zones.filter(z=>z.rows&&z.box[0]<cx+R&&z.box[2]>X0&&z.box[1]<Y1&&z.box[3]>cy-R);this.poolKey=key;if(!near.length){this.lampBox=null;return}
+    const dot=(r,stops)=>{const k=document.createElement('canvas');k.width=k.height=64;const g=k.getContext('2d'),q=g.createRadialGradient(32,32,0,32,32,32);for(const [s,c] of stops)q.addColorStop(s,c);g.fillStyle=q;g.fillRect(0,0,64,64);return [k,r*m]};
+    const pool=dot(17,[[0,.52],[.18,.42],[.4,.20],[.7,.05],[1,0]].map(([s,v])=>[s,`rgba(255,0,0,${v})`])),known=dot(40,[[0,'rgba(0,255,0,1)'],[.6,'rgba(0,255,0,1)'],[1,'rgba(0,255,0,0)']]);
+    const k=document.createElement('canvas');k.width=k.height=W;const g=k.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,W,W);g.globalCompositeOperation='lighter';
+    for(const z of near){if(!z.street){g.fillStyle='#0f0';g.fillRect((z.box[0]-X0)*m,(Y1-z.box[3])*m,(z.box[2]-z.box[0])*m,(z.box[3]-z.box[1])*m)}
+      const L=z.sets.find(s=>s.kind==='lamp');if(L)for(let i=0;i<L.n;i++){const a=L.rows[8*i+4]/1000,x=(L.rows[8*i]/32+z.centre[0]+Math.cos(a)*1.9-X0)*m,y=(Y1-(L.rows[8*i+1]/32+z.centre[1]+Math.sin(a)*1.9))*m;for(const [p,r] of z.street?[known,pool]:[pool])g.drawImage(p,x-r,y-r,2*r,2*r)}}
+    if(this.tex.lamp!==this.pixel)gl.deleteTexture(this.tex.lamp);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);this.tex.lamp=this.texture(k,0,0,{format:[gl.RG8,gl.RG],mips:true});gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);this.lampBox=[X0,cy-R,cx+R,Y1]}
   /** a small copy of the river picture for the page, to find out whether a river is in view */
   smallShore(im){const k=document.createElement('canvas');k.width=256;k.height=228;const g=k.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,256,228);const d=g.getImageData(0,0,256,228).data;
     this.riverAt=(x,y)=>{const i=Math.floor((x-LIMIT[0])/42500*256),j=Math.floor((y-LIMIT[1])/37800*228);return i<0||j<0||i>255||j>227?0:d[4*(j*256+i)]}}

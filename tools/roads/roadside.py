@@ -1,4 +1,4 @@
-"""Places beside the road for lights and signs, from the files of 1_dump.mjs. Used by 5_lights.py and 7_signs.py."""
+"""Places beside the road for lights and signs, from the files of 1_dump.mjs. Used by 5_lights.py, 7_signs.py and 8_trees.py."""
 import numpy as np,shapely as sh
 poly=lambda t:sh.polygons(t[:,[0,1,2,0],:2])
 class Map:
@@ -11,13 +11,14 @@ class Around:
     def __init__(a,m,j,reach=90):
         box=lambda d:sh.box(*(np.array(j)-d),*(np.array(j)+d));near=m.road[np.sort(m.roads.query(box(reach)))];near=near[near[:,:,2].max(1)<1.5];a.asphalt=sh.union_all(sh.make_valid(poly(near)));sh.prepare(a.asphalt)
         a.map=m
-        a.full=sh.union_all([a.asphalt.buffer(.3),sh.union_all(sh.make_valid(poly(m.roof[np.sort(m.roofs.query(box(reach+10)))]))).buffer(.25)]);sh.prepare(a.full)
+        a.houses=sh.union_all(sh.make_valid(poly(m.roof[np.sort(m.roofs.query(box(reach+10)))])));a.full=sh.union_all([a.asphalt.buffer(.3),a.houses.buffer(.25)]);sh.prepare(a.full)
     def height(a,p):
         """the ground that is seen at p"""
         z=[]
         for t in a.map.land[a.map.lands.query(sh.Point(p),'intersects')]:
             u,v=np.linalg.lstsq(np.stack([t[1,:2]-t[0,:2],t[2,:2]-t[0,:2]],1),p-t[0,:2],rcond=None)[0];z.append(t[0,2]+u*(t[1,2]-t[0,2])+v*(t[2,2]-t[0,2]))
         return float(max(z))
+    def house(a,p):return a.houses.distance(sh.Point(p)) if not a.houses.is_empty else 99.
     def edge(a,p,r,far=14.):
         """metres from p to the road edge on the right"""
         d=np.arange(0,far,.1);on=sh.contains_xy(a.asphalt,*(p+r*d[:,None]).T);i=np.flatnonzero(~on);return d[i[0]] if on[0] and len(i) else None
